@@ -126,6 +126,9 @@ Resources:
             curl -fsSL https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
             chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
             docker compose version
+            curl -fsSL https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-amd64 -o /usr/local/lib/docker/cli-plugins/docker-buildx
+            chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
+            docker buildx version
             git clone --depth 1 --single-branch --branch master https://github.com/shubham-kumar367/hcl-7756.git /opt/hrms
             DB_PASSWORD=$(openssl rand -hex 32)
             MYSQL_ROOT_PASSWORD=$(openssl rand -hex 32)
