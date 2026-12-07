@@ -4,9 +4,9 @@ Description: HRMS demo on one Amazon Linux 2023 EC2 instance with Docker Compose
 Parameters:
   InstanceType:
     Type: String
-    Default: t3.large
-    AllowedValues: [t3.medium, t3.large]
-    Description: t3.large is recommended for four Spring Boot services and MySQL.
+    Default: m7i-flex.large
+    AllowedValues: [m7i-flex.large]
+    Description: m7i-flex.large provides 8 GiB memory and is suitable for the demo. Confirm Free Tier eligibility in your account and region.
 
 Resources:
   HrmsVpc:
