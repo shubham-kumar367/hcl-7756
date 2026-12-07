@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Logs
 logs
 *.log
@@ -8,45 +7,28 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Node build output
+node_modules/
+dist/
+dist-ssr/
+dist-*
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-# Environment variables
+# Local environment and secrets
 .env
 .env.*
 !.env.example
-=======
-.apt_generated
+
+# Editor and Java build output
+.idea/
+.vscode/
+*.iml
+**/target/
+.apt_generated/
 .classpath
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
-.sts4-cache
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
-### VS Code ###
-.vscode/
-
-target/
-.idea/
-*.iml
->>>>>>> 55205fedad8629bc092160f334cc91de82179822
+.sts4-cache/
+.DS_Store
+*.local

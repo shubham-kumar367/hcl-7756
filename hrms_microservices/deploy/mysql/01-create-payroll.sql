@@ -1,0 +1,3 @@
+CREATE DATABASE IF NOT EXISTS hrms_payroll;
+GRANT ALL PRIVILEGES ON hrms_payroll.* TO 'hrms_app'@'%';
+FLUSH PRIVILEGES;

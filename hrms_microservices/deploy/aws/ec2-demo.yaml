@@ -1,0 +1,149 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: HRMS demo on one Amazon Linux 2023 EC2 instance with Docker Compose in ap-south-1.
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.large
+    AllowedValues: [t3.medium, t3.large]
+    Description: t3.large is recommended for four Spring Boot services and MySQL.
+
+Resources:
+  HrmsVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: hrms-demo-vpc
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: hrms-demo-igw
+  VpcGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref HrmsVpc
+      InternetGatewayId: !Ref InternetGateway
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref HrmsVpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.42.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: hrms-demo-public
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref HrmsVpc
+      Tags:
+        - Key: Name
+          Value: hrms-demo-public-rt
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PublicSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+  HrmsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public HTTP only; use Systems Manager Session Manager for administration.
+      VpcId: !Ref HrmsVpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: hrms-demo-sg
+  HrmsInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+  HrmsInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref HrmsInstanceRole
+  HrmsInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: '{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}'
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref HrmsInstanceProfile
+      NetworkInterfaces:
+        - AssociatePublicIpAddress: true
+          DeviceIndex: 0
+          SubnetId: !Ref PublicSubnet
+          GroupSet:
+            - !Ref HrmsSecurityGroup
+      MetadataOptions:
+        HttpEndpoint: enabled
+        HttpTokens: required
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 30
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -Eeuo pipefail
+            exec > >(tee /var/log/hrms-user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
+            dnf update -y
+            dnf install -y docker git curl openssl
+            systemctl enable --now docker
+            mkdir -p /usr/local/lib/docker/cli-plugins
+            curl -fsSL https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
+            chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+            docker compose version
+            git clone --depth 1 --single-branch --branch master https://github.com/shubham-kumar367/hcl-7756.git /opt/hrms
+            DB_PASSWORD=$(openssl rand -hex 32)
+            MYSQL_ROOT_PASSWORD=$(openssl rand -hex 32)
+            printf 'DB_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$DB_PASSWORD" "$MYSQL_ROOT_PASSWORD" > /opt/hrms/.env
+            chmod 600 /opt/hrms/.env
+            cd /opt/hrms
+            docker compose --parallel 1 up -d --build
+            touch /opt/hrms/DEPLOYMENT_READY
+      Tags:
+        - Key: Name
+          Value: hrms-demo-ec2
+        - Key: Project
+          Value: hcl-7756
+Outputs:
+  PublicIp:
+    Description: Open the HRMS demo at this public IPv4 address.
+    Value: !GetAtt HrmsInstance.PublicIp
+  FrontendUrl:
+    Value: !Join ['', ['http://', !GetAtt HrmsInstance.PublicIp]]
+  InstanceId:
+    Value: !Ref HrmsInstance
