@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -49,6 +50,8 @@ class AppointmentServiceTest {
     private LeaveRepository leaveRepository;
     @Mock
     private AuthDoctorGateway authDoctorGateway;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private AppointmentService appointmentService;
 
@@ -76,6 +79,7 @@ class AppointmentServiceTest {
                 leaveRepository,
                 new AppointmentStatusPolicy(),
                 authDoctorGateway,
+                eventPublisher,
                 fixedClock,
                 30
         );
@@ -245,6 +249,25 @@ class AppointmentServiceTest {
         assertEquals(AppointmentStatus.BOOKED, resp.status());
         assertEquals(AppointmentStatus.CANCELLED, existing.getStatus());
         verify(statusHistoryRepository, times(2)).save(any());
+        verify(eventPublisher, times(2)).publishEvent(any(com.medidesk.scheduling.messaging.AppointmentDomainEvent.class));
+    }
+
+    @Test
+    void completeAppointment_publishesCompletedDomainEvent() {
+        Appointment appt = sampleAppointment(AppointmentStatus.CHECKED_IN, LocalDateTime.of(2026, 12, 10, 8, 0));
+        when(appointmentRepository.findById(1L)).thenReturn(Optional.of(appt));
+        when(appointmentRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthenticatedUser admin = new AuthenticatedUser(1L, "admin@medidesk.test", Role.ADMIN);
+        AppointmentResponse resp = appointmentService.changeStatus(
+                1L, new ChangeStatusRequest(AppointmentStatus.COMPLETED, "Visit done"), admin
+        );
+
+        assertEquals(AppointmentStatus.COMPLETED, resp.status());
+        verify(eventPublisher).publishEvent(argThat((Object e) ->
+                e instanceof com.medidesk.scheduling.messaging.AppointmentDomainEvent de
+                        && com.medidesk.common.event.RabbitConstants.APPOINTMENT_COMPLETED.equals(de.routingKey())
+        ));
     }
 
     private Appointment sampleAppointment(AppointmentStatus status, LocalDateTime slotStart) {

@@ -1,6 +1,8 @@
 package com.medidesk.scheduling.service;
 
 import com.medidesk.common.enums.Role;
+import com.medidesk.common.event.AppointmentEvent;
+import com.medidesk.common.event.RabbitConstants;
 import com.medidesk.scheduling.client.AuthDoctorGateway;
 import com.medidesk.scheduling.client.AuthDoctorResponse;
 import com.medidesk.scheduling.client.AuthPatientResponse;
@@ -16,6 +18,7 @@ import com.medidesk.scheduling.enums.AppointmentStatus;
 import com.medidesk.scheduling.exception.BusinessValidationException;
 import com.medidesk.scheduling.exception.ResourceNotFoundException;
 import com.medidesk.scheduling.exception.SlotAlreadyBookedException;
+import com.medidesk.scheduling.messaging.AppointmentDomainEvent;
 import com.medidesk.scheduling.repository.AppointmentRepository;
 import com.medidesk.scheduling.repository.AvailabilityRepository;
 import com.medidesk.scheduling.repository.LeaveRepository;
@@ -23,6 +26,7 @@ import com.medidesk.scheduling.repository.StatusHistoryRepository;
 import com.medidesk.scheduling.security.AuthenticatedUser;
 import com.medidesk.scheduling.util.AppointmentNumberGenerator;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.*;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class AppointmentService {
@@ -42,6 +47,7 @@ public class AppointmentService {
     private final LeaveRepository leaveRepository;
     private final AppointmentStatusPolicy statusPolicy;
     private final AuthDoctorGateway authDoctorGateway;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final int bookingWindowDays;
 
@@ -51,6 +57,7 @@ public class AppointmentService {
                               LeaveRepository leaveRepository,
                               AppointmentStatusPolicy statusPolicy,
                               AuthDoctorGateway authDoctorGateway,
+                              ApplicationEventPublisher eventPublisher,
                               Clock clock,
                               @Value("${medidesk.scheduling.booking-window-days:30}") int bookingWindowDays) {
         this.appointmentRepository = appointmentRepository;
@@ -59,6 +66,7 @@ public class AppointmentService {
         this.leaveRepository = leaveRepository;
         this.statusPolicy = statusPolicy;
         this.authDoctorGateway = authDoctorGateway;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.bookingWindowDays = bookingWindowDays;
     }
@@ -116,6 +124,11 @@ public class AppointmentService {
         appointment.setStatus(newStatus);
         Appointment saved = appointmentRepository.saveAndFlush(appointment);
         recordHistory(saved, oldStatus.name(), newStatus.name(), actor.userId(), trimToNull(request.note()));
+        if (newStatus == AppointmentStatus.CANCELLED) {
+            publishDomainEvent(RabbitConstants.APPOINTMENT_CANCELLED, saved);
+        } else if (newStatus == AppointmentStatus.COMPLETED) {
+            publishDomainEvent(RabbitConstants.APPOINTMENT_COMPLETED, saved);
+        }
         return toResponse(saved);
     }
 
@@ -149,6 +162,7 @@ public class AppointmentService {
                 actor.userId(),
                 "Rescheduled to " + request.newSlotStart()
         );
+        publishDomainEvent(RabbitConstants.APPOINTMENT_CANCELLED, existing);
 
         String reason = request.reason() != null ? request.reason() : existing.getReason();
         Appointment rebooked = bookInternal(
@@ -240,7 +254,23 @@ public class AppointmentService {
         }
 
         recordHistory(saved, null, AppointmentStatus.BOOKED.name(), bookedByUserId, "Appointment booked");
+        publishDomainEvent(RabbitConstants.APPOINTMENT_BOOKED, saved);
         return saved;
+    }
+
+    private void publishDomainEvent(String routingKey, Appointment appointment) {
+        AppointmentEvent payload = new AppointmentEvent(
+                UUID.randomUUID().toString(),
+                LocalDateTime.now(clock),
+                routingKey,
+                appointment.getId(),
+                appointment.getAppointmentNo(),
+                appointment.getPatientId(),
+                appointment.getDoctorId(),
+                appointment.getSlotStart(),
+                appointment.getFeeSnapshot()
+        );
+        eventPublisher.publishEvent(new AppointmentDomainEvent(routingKey, payload));
     }
 
     private Long resolveBookingPatientId(Long requestedPatientId, AuthenticatedUser actor) {
