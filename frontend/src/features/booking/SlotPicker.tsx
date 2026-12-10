@@ -7,9 +7,10 @@ import { schedulingApi } from '../../api/schedulingApi';
 import { extractApiErrorMessage } from '../../api/axiosClient';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
-import { Slot } from '../../types';
+import { Doctor, Slot } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { addDaysIsoDate, formatSlotTime, todayIsoDate } from '../../utils/dateUtils';
+import { BookingForm } from './BookingForm';
 
 export function SlotPicker() {
   const { doctorId } = useParams<{ doctorId: string }>();
@@ -127,16 +128,12 @@ export function SlotPicker() {
             </Row>
           )}
 
-          {selectedSlot && (
-            <Alert variant="info" className="mt-4 mb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div>
-                <strong>Selected Slot:</strong> {selectedDate} at{' '}
-                {formatSlotTime(selectedSlot.slotStart)} – {formatSlotTime(selectedSlot.slotEnd)}
-              </div>
-              <span className="small text-muted">
-                Appointment booking action will be enabled in Phase 3.
-              </span>
-            </Alert>
+          {selectedSlot && doctor && (
+            <BookingForm
+              doctor={doctor as Doctor}
+              slot={selectedSlot}
+              selectedDate={selectedDate}
+            />
           )}
         </Card.Body>
       </Card>

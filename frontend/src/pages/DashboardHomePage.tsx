@@ -67,7 +67,10 @@ export function DashboardHomePage() {
             <Card.Header className="bg-white fw-semibold">Quick Actions</Card.Header>
             <Card.Body className="d-flex flex-column gap-2">
               <Link to="/doctors" className="btn btn-outline-primary">
-                Search Doctors &amp; View Available Slots
+                Search Doctors &amp; Book Slots
+              </Link>
+              <Link to="/appointments" className="btn btn-outline-success">
+                View Appointments
               </Link>
               {user.role === 'DOCTOR' && (
                 <Link to="/doctor/schedule" className="btn btn-outline-secondary">

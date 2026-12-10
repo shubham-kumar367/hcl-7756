@@ -90,3 +90,48 @@ export interface Slot {
   durationMinutes: number;
   available: boolean;
 }
+
+export type AppointmentStatus =
+  | 'BOOKED'
+  | 'CONFIRMED'
+  | 'CHECKED_IN'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'NO_SHOW';
+
+export interface Appointment {
+  id: number;
+  appointmentNo: string;
+  doctorId: number;
+  patientId: number;
+  slotStart: string;
+  slotEnd: string;
+  status: AppointmentStatus;
+  reason: string | null;
+  feeSnapshot: number;
+  bookedBy: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StatusHistory {
+  id: number;
+  appointmentId: number;
+  oldStatus: string | null;
+  newStatus: string;
+  changedBy: number;
+  note: string | null;
+  changedAt: string;
+}
+
+export interface PatientListItem {
+  id: number;
+  userId: number;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  dateOfBirth: string;
+  gender: Gender;
+  active: boolean;
+}

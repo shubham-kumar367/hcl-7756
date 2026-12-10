@@ -28,6 +28,9 @@ export function AppNavbar() {
                 <Nav.Link as={Link} to="/doctors">
                   Doctors &amp; Slots
                 </Nav.Link>
+                <Nav.Link as={Link} to="/appointments">
+                  Appointments
+                </Nav.Link>
               </>
             )}
             {user?.role === 'DOCTOR' && (

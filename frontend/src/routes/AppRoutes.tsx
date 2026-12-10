@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
 import { DoctorManagement } from '../features/admin/DoctorManagement';
+import { AppointmentDetail } from '../features/appointments/AppointmentDetail';
+import { AppointmentList } from '../features/appointments/AppointmentList';
 import { DoctorSearch } from '../features/booking/DoctorSearch';
 import { SlotPicker } from '../features/booking/SlotPicker';
 import { DashboardHomePage } from '../pages/DashboardHomePage';
@@ -21,6 +23,8 @@ export function AppRoutes() {
         <Route path="/dashboard" element={<DashboardHomePage />} />
         <Route path="/doctors" element={<DoctorSearch />} />
         <Route path="/doctors/:doctorId/slots" element={<SlotPicker />} />
+        <Route path="/appointments" element={<AppointmentList />} />
+        <Route path="/appointments/:id" element={<AppointmentDetail />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['DOCTOR']} />}>
