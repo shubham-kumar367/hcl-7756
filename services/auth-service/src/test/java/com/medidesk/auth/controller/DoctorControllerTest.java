@@ -21,7 +21,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -56,13 +56,22 @@ class DoctorControllerTest {
         String token = jwtUtil.generateToken(10L, "patient@medidesk.test", "PATIENT");
         DoctorResponse doc = new DoctorResponse(1L, 2L, "Dr. Sharma", "dr@medidesk.test",
                 "9800000001", "General", "MBBS", 10, new BigDecimal("500.00"), true);
-        when(doctorService.searchDoctors(any(), anyBoolean(), any()))
+        when(doctorService.searchDoctors(any(), eq(true), any()))
                 .thenReturn(new PageImpl<>(List.of(doc), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/api/doctors")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].fullName").value("Dr. Sharma"));
+    }
+
+    @Test
+    void listAllDoctorsForAdmin_asPatient_returns403() throws Exception {
+        String token = jwtUtil.generateToken(10L, "patient@medidesk.test", "PATIENT");
+
+        mockMvc.perform(get("/api/admin/doctors")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     @Test

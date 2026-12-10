@@ -25,7 +25,15 @@ public class DoctorController {
     @GetMapping("/api/doctors")
     public ResponseEntity<Page<DoctorResponse>> searchDoctors(
             @RequestParam(required = false) String specialization,
-            @RequestParam(defaultValue = "true") boolean activeOnly,
+            @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+        return ResponseEntity.ok(doctorService.searchDoctors(specialization, true, pageable));
+    }
+
+    @GetMapping("/api/admin/doctors")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<DoctorResponse>> listAllDoctorsForAdmin(
+            @RequestParam(required = false) String specialization,
+            @RequestParam(defaultValue = "false") boolean activeOnly,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
         return ResponseEntity.ok(doctorService.searchDoctors(specialization, activeOnly, pageable));
     }
