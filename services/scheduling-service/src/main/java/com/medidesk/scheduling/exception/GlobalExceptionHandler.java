@@ -10,6 +10,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.FieldError;
@@ -31,11 +32,24 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
-    @ExceptionHandler({DuplicateResourceException.class, DataIntegrityViolationException.class})
+    @ExceptionHandler({
+            DuplicateResourceException.class,
+            SlotAlreadyBookedException.class,
+            InvalidStatusTransitionException.class,
+            ObjectOptimisticLockingFailureException.class,
+            DataIntegrityViolationException.class
+    })
     public ResponseEntity<ErrorResponse> handleConflict(Exception ex, HttpServletRequest request) {
-        String message = ex instanceof DuplicateResourceException
-                ? ex.getMessage()
-                : "Resource conflict: duplicate or constraint violation";
+        String message;
+        if (ex instanceof DuplicateResourceException
+                || ex instanceof SlotAlreadyBookedException
+                || ex instanceof InvalidStatusTransitionException) {
+            message = ex.getMessage();
+        } else if (ex instanceof ObjectOptimisticLockingFailureException) {
+            message = "Appointment was modified concurrently; please refresh and retry";
+        } else {
+            message = "Resource conflict: duplicate or constraint violation";
+        }
         return build(HttpStatus.CONFLICT, message, request);
     }
 

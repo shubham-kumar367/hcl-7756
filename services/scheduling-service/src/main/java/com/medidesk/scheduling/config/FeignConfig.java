@@ -30,7 +30,7 @@ public class FeignConfig {
         ErrorDecoder defaultDecoder = new ErrorDecoder.Default();
         return (methodKey, response) -> {
             if (response.status() == 404) {
-                return new ResourceNotFoundException("Doctor not found");
+                return new ResourceNotFoundException("Requested doctor or patient was not found");
             }
             return defaultDecoder.decode(methodKey, response);
         };

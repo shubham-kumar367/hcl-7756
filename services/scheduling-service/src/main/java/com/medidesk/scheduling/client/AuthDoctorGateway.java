@@ -25,12 +25,49 @@ public class AuthDoctorGateway {
         return authServiceClient.getDoctor(doctorId);
     }
 
+    @Retry(name = "authService")
+    @CircuitBreaker(name = "authService", fallbackMethod = "fallbackGetDoctorByUserId")
+    public AuthDoctorResponse getDoctorByUserId(Long userId) {
+        return authServiceClient.getDoctorByUserId(userId);
+    }
+
+    @Retry(name = "authService")
+    @CircuitBreaker(name = "authService", fallbackMethod = "fallbackGetPatient")
+    public AuthPatientResponse getPatient(Long patientId) {
+        return authServiceClient.getPatient(patientId);
+    }
+
+    @Retry(name = "authService")
+    @CircuitBreaker(name = "authService", fallbackMethod = "fallbackGetPatientByUserId")
+    public AuthPatientResponse getPatientByUserId(Long userId) {
+        return authServiceClient.getPatientByUserId(userId);
+    }
+
     @SuppressWarnings("unused")
     private AuthDoctorResponse fallbackGetDoctor(Long doctorId, Throwable ex) {
+        return handleFailure("doctorId=" + doctorId, ex);
+    }
+
+    @SuppressWarnings("unused")
+    private AuthDoctorResponse fallbackGetDoctorByUserId(Long userId, Throwable ex) {
+        return handleFailure("doctorUserId=" + userId, ex);
+    }
+
+    @SuppressWarnings("unused")
+    private AuthPatientResponse fallbackGetPatient(Long patientId, Throwable ex) {
+        return handleFailure("patientId=" + patientId, ex);
+    }
+
+    @SuppressWarnings("unused")
+    private AuthPatientResponse fallbackGetPatientByUserId(Long userId, Throwable ex) {
+        return handleFailure("patientUserId=" + userId, ex);
+    }
+
+    private <T> T handleFailure(String target, Throwable ex) {
         if (ex instanceof ResourceNotFoundException rnf) {
             throw rnf;
         }
-        log.warn("Auth service call failed for doctorId={}: {}", doctorId, ex.getMessage());
+        log.warn("Auth service call failed for {}: {}", target, ex.getMessage());
         throw new ServiceUnavailableException("Auth service is temporarily unavailable; please try again shortly", ex);
     }
 }
