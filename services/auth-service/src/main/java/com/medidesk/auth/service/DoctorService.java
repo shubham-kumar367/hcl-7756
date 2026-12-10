@@ -49,6 +49,17 @@ public class DoctorService {
     public InternalDoctorResponse getInternalDoctor(Long id) {
         Doctor doctor = doctorRepository.findWithUserById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found with id: " + id));
+        return toInternalDoctorResponse(doctor);
+    }
+
+    @Transactional(readOnly = true)
+    public InternalDoctorResponse getInternalDoctorByUserId(Long userId) {
+        Doctor doctor = doctorRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor profile not found for userId: " + userId));
+        return toInternalDoctorResponse(doctor);
+    }
+
+    private InternalDoctorResponse toInternalDoctorResponse(Doctor doctor) {
         boolean active = Boolean.TRUE.equals(doctor.getActive())
                 && Boolean.TRUE.equals(doctor.getUser().getActive());
         return new InternalDoctorResponse(

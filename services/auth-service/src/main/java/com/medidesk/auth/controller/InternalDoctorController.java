@@ -22,4 +22,9 @@ public class InternalDoctorController {
     public ResponseEntity<InternalDoctorResponse> getInternalDoctor(@PathVariable Long id) {
         return ResponseEntity.ok(doctorService.getInternalDoctor(id));
     }
+
+    @GetMapping("/by-user/{userId}")
+    public ResponseEntity<InternalDoctorResponse> getInternalDoctorByUserId(@PathVariable Long userId) {
+        return ResponseEntity.ok(doctorService.getInternalDoctorByUserId(userId));
+    }
 }
