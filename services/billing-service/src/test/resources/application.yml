@@ -1,0 +1,21 @@
+spring:
+  flyway:
+    enabled: false
+
+jwt:
+  secret: medidesk-test-jwt-secret-key-at-least-32-characters
+  expiration-ms: 3600000
+
+medidesk:
+  internal:
+    token: test-internal-token
+  services:
+    auth-url: http://localhost:8081
+  billing:
+    tax-percentage: 5.0
+    receptionist-max-discount-percent: 20.0
+    retry:
+      max-attempts: 3
+      initial-interval-ms: 50
+      multiplier: 2.0
+      max-interval-ms: 200
