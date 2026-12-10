@@ -72,6 +72,9 @@ export function DashboardHomePage() {
               <Link to="/appointments" className="btn btn-outline-success">
                 View Appointments
               </Link>
+              <Link to="/invoices" className="btn btn-outline-info">
+                View Invoices &amp; Payments
+              </Link>
               {user.role === 'DOCTOR' && (
                 <Link to="/doctor/schedule" className="btn btn-outline-secondary">
                   Manage Weekly Availability &amp; Leaves

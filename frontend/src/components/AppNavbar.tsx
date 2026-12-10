@@ -31,6 +31,9 @@ export function AppNavbar() {
                 <Nav.Link as={Link} to="/appointments">
                   Appointments
                 </Nav.Link>
+                <Nav.Link as={Link} to="/invoices">
+                  Invoices
+                </Nav.Link>
               </>
             )}
             {user?.role === 'DOCTOR' && (

@@ -135,3 +135,34 @@ export interface PatientListItem {
   gender: Gender;
   active: boolean;
 }
+
+export type InvoiceStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'REFUNDED';
+
+export type PaymentMethod = 'CASH' | 'CARD' | 'UPI';
+
+export interface Payment {
+  id: number;
+  invoiceId: number;
+  amount: number;
+  method: PaymentMethod;
+  transactionRef: string | null;
+  receivedBy: number;
+  paidAt: string;
+}
+
+export interface Invoice {
+  id: number;
+  invoiceNo: string;
+  appointmentId: number;
+  patientId: number;
+  doctorId: number;
+  consultationFee: number;
+  discountAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+  status: InvoiceStatus;
+  discountApprovedBy: number | null;
+  issuedAt: string;
+  version: number;
+  payments: Payment[];
+}
