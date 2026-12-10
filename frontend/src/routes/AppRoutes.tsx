@@ -1,7 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
-import { AdminDoctorsStubPage } from '../pages/AdminDoctorsStubPage';
+import { DoctorManagement } from '../features/admin/DoctorManagement';
+import { DoctorSearch } from '../features/booking/DoctorSearch';
+import { SlotPicker } from '../features/booking/SlotPicker';
 import { DashboardHomePage } from '../pages/DashboardHomePage';
+import { DoctorSchedulePage } from '../pages/DoctorSchedulePage';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RegisterPage } from '../pages/RegisterPage';
@@ -16,10 +19,20 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardHomePage />} />
+        <Route path="/doctors" element={<DoctorSearch />} />
+        <Route path="/doctors/:doctorId/slots" element={<SlotPicker />} />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['DOCTOR']} />}>
+        <Route path="/doctor/schedule" element={<DoctorSchedulePage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['DOCTOR', 'ADMIN']} />}>
+        <Route path="/doctors/:doctorId/schedule" element={<DoctorSchedulePage />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-        <Route path="/admin/doctors" element={<AdminDoctorsStubPage />} />
+        <Route path="/admin/doctors" element={<DoctorManagement />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

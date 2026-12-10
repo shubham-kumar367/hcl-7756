@@ -66,3 +66,27 @@ export interface ApiError {
   path: string;
   correlationId?: string;
 }
+
+export interface Availability {
+  id: number;
+  doctorId: number;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  slotMinutes: number;
+}
+
+export interface DoctorLeave {
+  id: number;
+  doctorId: number;
+  leaveDate: string;
+  reason: string | null;
+}
+
+export interface Slot {
+  doctorId: number;
+  slotStart: string;
+  slotEnd: string;
+  durationMinutes: number;
+  available: boolean;
+}

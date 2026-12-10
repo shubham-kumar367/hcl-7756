@@ -21,8 +21,18 @@ export function AppNavbar() {
         <Navbar.Collapse id="medidesk-nav">
           <Nav className="me-auto">
             {isAuthenticated && (
-              <Nav.Link as={Link} to="/dashboard">
-                Dashboard
+              <>
+                <Nav.Link as={Link} to="/dashboard">
+                  Dashboard
+                </Nav.Link>
+                <Nav.Link as={Link} to="/doctors">
+                  Doctors &amp; Slots
+                </Nav.Link>
+              </>
+            )}
+            {user?.role === 'DOCTOR' && (
+              <Nav.Link as={Link} to="/doctor/schedule">
+                My Schedule
               </Nav.Link>
             )}
             {user?.role === 'ADMIN' && (

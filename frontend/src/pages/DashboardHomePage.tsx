@@ -1,4 +1,5 @@
 import { Badge, Card, Col, Container, ListGroup, Row } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 
 export function DashboardHomePage() {
@@ -63,39 +64,21 @@ export function DashboardHomePage() {
 
         <Col md={6}>
           <Card className="shadow-sm border-0 h-100">
-            <Card.Header className="bg-white fw-semibold">Role Workspace</Card.Header>
-            <Card.Body>
-              <p className="text-muted mb-2">
-                Phase 1 Foundation is active. Upcoming modules for your role ({user.role}):
-              </p>
-              <ul className="mb-0">
-                {user.role === 'PATIENT' && (
-                  <>
-                    <li>Doctor search and real-time slot picker</li>
-                    <li>Appointment booking, reschedule, and cancellation</li>
-                    <li>Invoice viewing</li>
-                  </>
-                )}
-                {user.role === 'RECEPTIONIST' && (
-                  <>
-                    <li>Walk-in / phone appointment booking for patients</li>
-                    <li>Check-in and daily clinic summary</li>
-                    <li>Invoice payment recording and discounts</li>
-                  </>
-                )}
-                {user.role === 'DOCTOR' && (
-                  <>
-                    <li>Weekly availability and leave management</li>
-                    <li>Today&apos;s patient schedule and visit completion</li>
-                  </>
-                )}
-                {user.role === 'ADMIN' && (
-                  <>
-                    <li>Doctor onboarding and fee management</li>
-                    <li>Clinic revenue and no-show analytics</li>
-                  </>
-                )}
-              </ul>
+            <Card.Header className="bg-white fw-semibold">Quick Actions</Card.Header>
+            <Card.Body className="d-flex flex-column gap-2">
+              <Link to="/doctors" className="btn btn-outline-primary">
+                Search Doctors &amp; View Available Slots
+              </Link>
+              {user.role === 'DOCTOR' && (
+                <Link to="/doctor/schedule" className="btn btn-outline-secondary">
+                  Manage Weekly Availability &amp; Leaves
+                </Link>
+              )}
+              {user.role === 'ADMIN' && (
+                <Link to="/admin/doctors" className="btn btn-outline-dark">
+                  Manage Doctors &amp; Consultation Fees
+                </Link>
+              )}
             </Card.Body>
           </Card>
         </Col>
