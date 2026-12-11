@@ -23,6 +23,7 @@
         <module>services/auth-service</module>
         <module>services/scheduling-service</module>
         <module>services/billing-service</module>
+        <module>services/notification-service</module>
         <module>services/api-gateway</module>
     </modules>
 

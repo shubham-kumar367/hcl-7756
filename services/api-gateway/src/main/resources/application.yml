@@ -25,6 +25,10 @@ spring:
               uri: ${BILLING_SERVICE_URL:http://localhost:8083}
               predicates:
                 - Path=/api/invoices/**,/api/reports/revenue
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/notifications/**
 
 jwt:
   secret: ${JWT_SECRET:medidesk-dev-jwt-secret-key-change-in-production-min-32-chars}
