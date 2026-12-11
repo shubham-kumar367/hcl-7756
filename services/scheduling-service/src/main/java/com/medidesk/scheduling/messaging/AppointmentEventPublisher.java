@@ -1,8 +1,10 @@
 package com.medidesk.scheduling.messaging;
 
+import com.medidesk.common.constants.Headers;
 import com.medidesk.common.event.RabbitConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
@@ -22,8 +24,21 @@ public class AppointmentEventPublisher {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onAppointmentDomainEvent(AppointmentDomainEvent event) {
+        String correlationId = MDC.get(Headers.CORRELATION_ID_MDC_KEY);
         try {
-            rabbitTemplate.convertAndSend(RabbitConstants.EXCHANGE_NAME, event.routingKey(), event.payload());
+            if (correlationId != null && !correlationId.isBlank()) {
+                rabbitTemplate.convertAndSend(
+                        RabbitConstants.EXCHANGE_NAME,
+                        event.routingKey(),
+                        event.payload(),
+                        message -> {
+                            message.getMessageProperties().setHeader(Headers.CORRELATION_ID_HEADER, correlationId);
+                            return message;
+                        }
+                );
+            } else {
+                rabbitTemplate.convertAndSend(RabbitConstants.EXCHANGE_NAME, event.routingKey(), event.payload());
+            }
             log.info("Published event routingKey={} eventId={} appointmentId={}",
                     event.routingKey(), event.payload().eventId(), event.payload().appointmentId());
         } catch (AmqpException ex) {

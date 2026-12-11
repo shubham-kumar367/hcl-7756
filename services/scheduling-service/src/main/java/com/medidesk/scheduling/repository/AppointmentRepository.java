@@ -64,4 +64,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
                                          @Param("dayStart") LocalDateTime dayStart,
                                          @Param("dayEnd") LocalDateTime dayEnd,
                                          Pageable pageable);
+
+    @Query("""
+            SELECT a FROM Appointment a
+            WHERE a.slotStart >= :rangeStart
+              AND a.slotStart < :rangeEnd
+            ORDER BY a.slotStart ASC
+            """)
+    List<Appointment> findAllInDateRange(@Param("rangeStart") LocalDateTime rangeStart,
+                                         @Param("rangeEnd") LocalDateTime rangeEnd);
 }
