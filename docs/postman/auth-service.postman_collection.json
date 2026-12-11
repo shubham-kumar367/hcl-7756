@@ -1,0 +1,166 @@
+{
+  "info": {
+    "name": "MediDesk - Auth Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Authentication, user profile, patient listing, and admin doctor management endpoints via API Gateway."
+  },
+  "item": [
+    {
+      "name": "Login (Patient)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.accessToken) { pm.environment.set('token', json.accessToken); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"patient@medidesk.local\",\n  \"password\": \"MediDesk@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Login (Admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.accessToken) { pm.environment.set('token', json.accessToken); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@medidesk.local\",\n  \"password\": \"MediDesk@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Login (Receptionist)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.accessToken) { pm.environment.set('token', json.accessToken); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"reception@medidesk.local\",\n  \"password\": \"MediDesk@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Register Patient",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Aanya Nair\",\n  \"email\": \"aanya.nair@medidesk.local\",\n  \"password\": \"MediDesk@123\",\n  \"phone\": \"9800000099\",\n  \"dateOfBirth\": \"1997-04-12\",\n  \"gender\": \"FEMALE\",\n  \"emergencyContact\": \"9800000098\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "Get Current User Profile",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/users/me"
+      }
+    },
+    {
+      "name": "Search Active Doctors",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors"
+      }
+    },
+    {
+      "name": "Get Doctor by ID",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}"
+      }
+    },
+    {
+      "name": "List Patients (Admin / Receptionist)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/patients"
+      }
+    },
+    {
+      "name": "List All Doctors (Admin)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/admin/doctors"
+      }
+    },
+    {
+      "name": "Create Doctor (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Dr. Vikram Rao\",\n  \"email\": \"dr.rao@medidesk.local\",\n  \"password\": \"MediDesk@123\",\n  \"phone\": \"9800000010\",\n  \"specialization\": \"Dermatology\",\n  \"qualification\": \"MBBS, MD Dermatology\",\n  \"experienceYears\": 9,\n  \"consultationFee\": 700.00\n}"
+        },
+        "url": "{{baseUrl}}/api/admin/doctors"
+      }
+    },
+    {
+      "name": "Update Doctor (Admin)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"consultationFee\": 550.00,\n  \"active\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/admin/doctors/{{doctorId}}"
+      }
+    }
+  ]
+}

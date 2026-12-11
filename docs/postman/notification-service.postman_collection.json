@@ -1,0 +1,17 @@
+{
+  "info": {
+    "name": "MediDesk - Notification Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Notification audit log endpoints populated asynchronously via RabbitMQ domain events and reminder scheduler."
+  },
+  "item": [
+    {
+      "name": "List Notification Logs (Admin / Receptionist / Own Patient)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/notifications"
+      }
+    }
+  ]
+}
