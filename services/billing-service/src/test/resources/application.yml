@@ -14,6 +14,7 @@ medidesk:
   billing:
     tax-percentage: 5.0
     receptionist-max-discount-percent: 20.0
+    seed-enabled: false
     retry:
       max-attempts: 3
       initial-interval-ms: 50

@@ -45,6 +45,7 @@ public class PatientService {
                 patient.getId(),
                 user.getId(),
                 user.getFullName(),
+                user.getEmail(),
                 Boolean.TRUE.equals(user.getActive())
         );
     }

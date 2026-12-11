@@ -56,6 +56,7 @@ class BillingMessagingIntegrationTest {
         registry.add("spring.rabbitmq.port", RABBITMQ::getAmqpPort);
         registry.add("spring.rabbitmq.username", RABBITMQ::getAdminUsername);
         registry.add("spring.rabbitmq.password", RABBITMQ::getAdminPassword);
+        registry.add("medidesk.billing.seed-enabled", () -> "false");
     }
 
     @Autowired

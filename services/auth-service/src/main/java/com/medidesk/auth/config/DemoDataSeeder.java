@@ -66,14 +66,21 @@ public class DemoDataSeeder implements CommandLineRunner {
         saveDoctor(doc2User, "Pediatrics", "MBBS, DCH", 8, new BigDecimal("650.00"));
 
         User patientUser = saveUser("Rohan Verma", "patient@medidesk.local", "9800000005", Role.PATIENT, encoded);
-        Patient patient = new Patient();
-        patient.setUser(patientUser);
-        patient.setDateOfBirth(LocalDate.of(1996, 5, 14));
-        patient.setGender(Gender.MALE);
-        patient.setEmergencyContact("9800000099");
-        patientRepository.save(patient);
+        savePatient(patientUser, LocalDate.of(1996, 5, 14), Gender.MALE, "9800000099");
+
+        User patient2User = saveUser("Neha Joshi", "patient2@medidesk.local", "9800000006", Role.PATIENT, encoded);
+        savePatient(patient2User, LocalDate.of(1994, 11, 22), Gender.FEMALE, "9800000088");
 
         log.info("Seeded fictional MediDesk demo users in auth_db");
+    }
+
+    private void savePatient(User user, LocalDate dob, Gender gender, String emergencyContact) {
+        Patient patient = new Patient();
+        patient.setUser(user);
+        patient.setDateOfBirth(dob);
+        patient.setGender(gender);
+        patient.setEmergencyContact(emergencyContact);
+        patientRepository.save(patient);
     }
 
     private User saveUser(String fullName, String email, String phone, Role role, String encodedPassword) {

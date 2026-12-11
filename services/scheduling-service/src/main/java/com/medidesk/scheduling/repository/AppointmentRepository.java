@@ -73,4 +73,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             """)
     List<Appointment> findAllInDateRange(@Param("rangeStart") LocalDateTime rangeStart,
                                          @Param("rangeEnd") LocalDateTime rangeEnd);
+
+    @Query("""
+            SELECT a FROM Appointment a
+            WHERE a.slotStart >= :dayStart
+              AND a.slotStart < :dayEnd
+              AND a.status IN :statuses
+            ORDER BY a.slotStart ASC
+            """)
+    List<Appointment> findForReminders(@Param("dayStart") LocalDateTime dayStart,
+                                       @Param("dayEnd") LocalDateTime dayEnd,
+                                       @Param("statuses") List<AppointmentStatus> statuses);
 }

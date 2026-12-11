@@ -59,7 +59,7 @@ class AppointmentServiceTest {
             1L, 10L, "Dr. Sharma", "General Medicine", new BigDecimal("500.00"), true
     );
     private final AuthPatientResponse activePatient = new AuthPatientResponse(
-            20L, 100L, "Rohan Verma", true
+            20L, 100L, "Rohan Verma", "patient@medidesk.test", true
     );
     private final AuthenticatedUser patientActor = new AuthenticatedUser(100L, "patient@medidesk.test", Role.PATIENT);
     private final AuthenticatedUser receptionistActor = new AuthenticatedUser(2L, "reception@medidesk.test", Role.RECEPTIONIST);

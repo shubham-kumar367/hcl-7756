@@ -105,7 +105,7 @@ class AppointmentConcurrencyTest {
         );
         when(authDoctorGateway.getPatient(anyLong())).thenAnswer(inv -> {
             long pid = inv.getArgument(0);
-            return new AuthPatientResponse(pid, 1000L + pid, "Patient " + pid, true);
+            return new AuthPatientResponse(pid, 1000L + pid, "Patient " + pid, "p" + pid + "@medidesk.test", true);
         });
     }
 
