@@ -166,3 +166,40 @@ export interface Invoice {
   version: number;
   payments: Payment[];
 }
+
+export interface DailyTrendPoint {
+  date: string;
+  total: number;
+  completed: number;
+  cancelled: number;
+  noShow: number;
+}
+
+export interface DailyReport {
+  date: string;
+  totalAppointments: number;
+  countsByStatus: Record<AppointmentStatus, number>;
+  noShowCount: number;
+  noShowRate: number;
+  last7Days: DailyTrendPoint[];
+}
+
+export interface DailyRevenuePoint {
+  date: string;
+  revenue: number;
+  paymentCount: number;
+}
+
+export interface RevenueReport {
+  from: string;
+  to: string;
+  totalInvoices: number;
+  paidInvoices: number;
+  pendingInvoices: number;
+  totalBilledAmount: number;
+  collectedRevenue: number;
+  pendingAmount: number;
+  totalDiscounts: number;
+  revenueByMethod: Record<PaymentMethod, number>;
+  dailyRevenue: DailyRevenuePoint[];
+}

@@ -1,6 +1,8 @@
-import { Badge, Card, Col, Container, ListGroup, Row } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Badge, Col, Container, Row } from 'react-bootstrap';
 import { useAuth } from '../auth/useAuth';
+import { AdminDashboard } from '../features/dashboard/AdminDashboard';
+import { DoctorDashboard } from '../features/dashboard/DoctorDashboard';
+import { PatientDashboard } from '../features/dashboard/PatientDashboard';
 
 export function DashboardHomePage() {
   const { user } = useAuth();
@@ -18,77 +20,9 @@ export function DashboardHomePage() {
         </Col>
       </Row>
 
-      <Row className="g-4">
-        <Col md={6}>
-          <Card className="shadow-sm border-0 h-100">
-            <Card.Header className="bg-white fw-semibold">Account Profile</Card.Header>
-            <ListGroup variant="flush">
-              <ListGroup.Item>
-                <strong>User ID:</strong> {user.id}
-              </ListGroup.Item>
-              <ListGroup.Item>
-                <strong>Phone:</strong> {user.phone || 'Not provided'}
-              </ListGroup.Item>
-              <ListGroup.Item>
-                <strong>Status:</strong> {user.active ? 'Active' : 'Inactive'}
-              </ListGroup.Item>
-              {user.patientProfile && (
-                <>
-                  <ListGroup.Item>
-                    <strong>Patient ID:</strong> {user.patientProfile.patientId}
-                  </ListGroup.Item>
-                  <ListGroup.Item>
-                    <strong>Date of Birth:</strong> {user.patientProfile.dateOfBirth}
-                  </ListGroup.Item>
-                  <ListGroup.Item>
-                    <strong>Gender:</strong> {user.patientProfile.gender}
-                  </ListGroup.Item>
-                </>
-              )}
-              {user.doctorProfile && (
-                <>
-                  <ListGroup.Item>
-                    <strong>Doctor ID:</strong> {user.doctorProfile.doctorId}
-                  </ListGroup.Item>
-                  <ListGroup.Item>
-                    <strong>Specialization:</strong> {user.doctorProfile.specialization}
-                  </ListGroup.Item>
-                  <ListGroup.Item>
-                    <strong>Consultation Fee:</strong> INR {user.doctorProfile.consultationFee}
-                  </ListGroup.Item>
-                </>
-              )}
-            </ListGroup>
-          </Card>
-        </Col>
-
-        <Col md={6}>
-          <Card className="shadow-sm border-0 h-100">
-            <Card.Header className="bg-white fw-semibold">Quick Actions</Card.Header>
-            <Card.Body className="d-flex flex-column gap-2">
-              <Link to="/doctors" className="btn btn-outline-primary">
-                Search Doctors &amp; Book Slots
-              </Link>
-              <Link to="/appointments" className="btn btn-outline-success">
-                View Appointments
-              </Link>
-              <Link to="/invoices" className="btn btn-outline-info">
-                View Invoices &amp; Payments
-              </Link>
-              {user.role === 'DOCTOR' && (
-                <Link to="/doctor/schedule" className="btn btn-outline-secondary">
-                  Manage Weekly Availability &amp; Leaves
-                </Link>
-              )}
-              {user.role === 'ADMIN' && (
-                <Link to="/admin/doctors" className="btn btn-outline-dark">
-                  Manage Doctors &amp; Consultation Fees
-                </Link>
-              )}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+      {user.role === 'PATIENT' && <PatientDashboard user={user} />}
+      {user.role === 'DOCTOR' && <DoctorDashboard user={user} />}
+      {(user.role === 'ADMIN' || user.role === 'RECEPTIONIST') && <AdminDashboard user={user} />}
     </Container>
   );
 }
