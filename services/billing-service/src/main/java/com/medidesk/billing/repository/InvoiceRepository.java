@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
@@ -24,4 +26,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
                                  @Param("patientId") Long patientId,
                                  @Param("doctorId") Long doctorId,
                                  Pageable pageable);
+
+    @Query("""
+            SELECT i FROM Invoice i
+            WHERE i.issuedAt >= :rangeStart
+              AND i.issuedAt < :rangeEnd
+            ORDER BY i.issuedAt ASC
+            """)
+    List<Invoice> findAllIssuedInRange(@Param("rangeStart") LocalDateTime rangeStart,
+                                       @Param("rangeEnd") LocalDateTime rangeEnd);
 }
