@@ -71,4 +71,23 @@ class JwtAuthFilterTest {
 
         verify(chain).filter(exchange);
     }
+
+    @Test
+    void internalEndpoint_evenWithValidJwt_returns403() {
+        String token = jwtUtil.generateToken(1L, "admin@medidesk.test", "ADMIN");
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/internal/doctors/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(Headers.CORRELATION_ID_HEADER, "corr-internal")
+                        .build());
+
+        filter.filter(exchange, chain).block();
+
+        assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
+        String body = exchange.getResponse().getBodyAsString().block();
+        assertNotNull(body);
+        assertTrue(body.contains("\"status\":403"));
+        assertTrue(body.contains("\"correlationId\":\"corr-internal\""));
+        verify(chain, never()).filter(any());
+    }
 }

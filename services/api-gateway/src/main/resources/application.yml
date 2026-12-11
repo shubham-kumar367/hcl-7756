@@ -42,6 +42,13 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true
+
+info:
+  app:
+    name: medidesk-api-gateway
+    version: 1.0.0
 
 logging:
   pattern:

@@ -39,6 +39,13 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true
+
+info:
+  app:
+    name: medidesk-auth-service
+    version: 1.0.0
 
 logging:
   pattern:
