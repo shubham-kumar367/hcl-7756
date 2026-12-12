@@ -199,7 +199,9 @@
   --bs-info-rgb: var(--md-info-rgb);
 
   --bs-link-color: var(--md-link);
+  --bs-link-color-rgb: var(--md-primary-rgb);
   --bs-link-hover-color: var(--md-link-hover);
+  --bs-link-hover-color-rgb: var(--md-primary-rgb);
   --bs-card-bg: var(--md-surface);
   --bs-card-border-color: var(--md-border);
   --bs-card-cap-bg: var(--md-surface);
@@ -653,7 +655,7 @@ body,
 
 /* Auth & Page Helpers */
 .md-auth-wrapper {
-  min-height: calc(100vh - var(--md-navbar-height));
+  min-height: calc(100vh - 4.25rem);
   display: flex;
   align-items: center;
   justify-content: center;
