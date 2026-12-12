@@ -1,0 +1,353 @@
+/*
+ * MediDesk Design System Tokens & Bootstrap 5.3 Theme Mapping
+ * Supports [data-bs-theme="light"] and [data-bs-theme="dark"] on <html>
+ */
+
+:root {
+  /* Typography */
+  --md-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --md-text-xs: 0.75rem;
+  --md-text-sm: 0.875rem;
+  --md-text-base: 1rem;
+  --md-text-lg: 1.125rem;
+  --md-text-xl: 1.25rem;
+  --md-text-2xl: 1.5rem;
+  --md-text-3xl: 1.875rem;
+  --md-weight-normal: 400;
+  --md-weight-medium: 500;
+  --md-weight-semibold: 600;
+  --md-weight-bold: 700;
+
+  /* Spacing scale */
+  --md-space-1: 0.25rem;
+  --md-space-2: 0.5rem;
+  --md-space-3: 0.75rem;
+  --md-space-4: 1rem;
+  --md-space-5: 1.25rem;
+  --md-space-6: 1.5rem;
+  --md-space-8: 2rem;
+
+  /* Radii (soft 8px - 12px) */
+  --md-radius-sm: 0.5rem;
+  --md-radius-md: 0.625rem;
+  --md-radius-lg: 0.75rem;
+  --md-radius-pill: 9999px;
+
+  /* Layout dimensions */
+  --md-navbar-height: 3.75rem;
+  --md-sidebar-width: 15.5rem;
+  --md-sidebar-collapsed-width: 4.5rem;
+
+  /* Motion */
+  --md-transition-theme: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Light theme defaults */
+  --md-primary: #0f766e;
+  --md-primary-hover: #115e59;
+  --md-primary-rgb: 15, 118, 110;
+  --md-on-primary: #ffffff;
+  --md-primary-subtle: #ccfbf1;
+  --md-primary-subtle-text: #115e59;
+
+  --md-secondary: #475569;
+  --md-secondary-hover: #334155;
+  --md-secondary-rgb: 71, 85, 105;
+  --md-on-secondary: #ffffff;
+
+  --md-success: #15803d;
+  --md-success-rgb: 21, 128, 61;
+  --md-success-subtle: #dcfce7;
+  --md-success-subtle-text: #14532d;
+
+  --md-warning: #b45309;
+  --md-warning-rgb: 180, 83, 9;
+  --md-warning-subtle: #fef3c7;
+  --md-warning-subtle-text: #78350f;
+
+  --md-danger: #b91c1c;
+  --md-danger-rgb: 185, 28, 28;
+  --md-danger-subtle: #fee2e2;
+  --md-danger-subtle-text: #7f1d1d;
+
+  --md-info: #0369a1;
+  --md-info-rgb: 3, 105, 161;
+  --md-info-subtle: #e0f2fe;
+  --md-info-subtle-text: #0c4a6e;
+
+  --md-bg: #f4f7f9;
+  --md-surface: #ffffff;
+  --md-surface-alt: #eef3f6;
+  --md-surface-hover: #e5edf2;
+  --md-border: #d5dee6;
+  --md-input-border: #7a8b9c;
+  --md-text-primary: #0f172a;
+  --md-text-muted: #475569;
+  --md-link: #0f766e;
+  --md-link-hover: #115e59;
+
+  --md-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --md-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --md-shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.12);
+  --md-focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.32);
+
+  /* Chart tokens (used by Recharts in Step 6) */
+  --md-chart-1: #0f766e;
+  --md-chart-2: #0369a1;
+  --md-chart-3: #15803d;
+  --md-chart-4: #b91c1c;
+  --md-chart-5: #b45309;
+  --md-chart-area-fill: rgba(15, 118, 110, 0.16);
+  --md-chart-grid: #dce4ec;
+  --md-chart-axis: #475569;
+  --md-chart-tooltip-bg: #ffffff;
+  --md-chart-tooltip-border: #cbd5e1;
+}
+
+[data-bs-theme='dark'] {
+  color-scheme: dark;
+
+  --md-primary: #2dd4bf;
+  --md-primary-hover: #5eead4;
+  --md-primary-solid: #0d9488;
+  --md-primary-solid-hover: #14b8a6;
+  --md-primary-rgb: 45, 212, 191;
+  --md-on-primary: #042f2e;
+  --md-primary-subtle: rgba(45, 212, 191, 0.16);
+  --md-primary-subtle-text: #99f6e4;
+
+  --md-secondary: #94a3b8;
+  --md-secondary-hover: #cbd5e1;
+  --md-secondary-rgb: 148, 163, 184;
+  --md-on-secondary: #0f172a;
+
+  --md-success: #4ade80;
+  --md-success-rgb: 74, 222, 128;
+  --md-success-subtle: rgba(74, 222, 128, 0.16);
+  --md-success-subtle-text: #bbf7d0;
+
+  --md-warning: #fbbf24;
+  --md-warning-rgb: 251, 191, 36;
+  --md-warning-subtle: rgba(251, 191, 36, 0.16);
+  --md-warning-subtle-text: #fde68a;
+
+  --md-danger: #f87171;
+  --md-danger-rgb: 248, 113, 113;
+  --md-danger-subtle: rgba(248, 113, 113, 0.16);
+  --md-danger-subtle-text: #fecaca;
+
+  --md-info: #38bdf8;
+  --md-info-rgb: 56, 189, 248;
+  --md-info-subtle: rgba(56, 189, 248, 0.16);
+  --md-info-subtle-text: #bae6fd;
+
+  --md-bg: #0b1220;
+  --md-surface: #131c2e;
+  --md-surface-alt: #1b263b;
+  --md-surface-hover: #22304a;
+  --md-border: #263449;
+  --md-input-border: #556782;
+  --md-text-primary: #f1f5f9;
+  --md-text-muted: #94a3b8;
+  --md-link: #2dd4bf;
+  --md-link-hover: #5eead4;
+
+  --md-shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.45), 0 1px 3px rgba(2, 6, 23, 0.35);
+  --md-shadow-md: 0 6px 16px rgba(2, 6, 23, 0.55), 0 2px 4px rgba(2, 6, 23, 0.35);
+  --md-shadow-lg: 0 16px 36px rgba(2, 6, 23, 0.7);
+  --md-focus-ring: 0 0 0 3px rgba(45, 212, 191, 0.4);
+
+  --md-chart-1: #2dd4bf;
+  --md-chart-2: #38bdf8;
+  --md-chart-3: #4ade80;
+  --md-chart-4: #f87171;
+  --md-chart-5: #fbbf24;
+  --md-chart-area-fill: rgba(45, 212, 191, 0.22);
+  --md-chart-grid: #263449;
+  --md-chart-axis: #94a3b8;
+  --md-chart-tooltip-bg: #131c2e;
+  --md-chart-tooltip-border: #334155;
+}
+
+/* Bootstrap 5.3 Variable Overrides */
+[data-bs-theme='light'],
+[data-bs-theme='dark'] {
+  --bs-font-sans-serif: var(--md-font-sans);
+  --bs-body-font-family: var(--md-font-sans);
+  --bs-body-bg: var(--md-bg);
+  --bs-body-color: var(--md-text-primary);
+  --bs-emphasis-color: var(--md-text-primary);
+  --bs-secondary-color: var(--md-text-muted);
+  --bs-tertiary-bg: var(--md-surface-alt);
+  --bs-secondary-bg: var(--md-surface-alt);
+  --bs-border-color: var(--md-border);
+  --bs-border-radius: var(--md-radius-sm);
+  --bs-border-radius-lg: var(--md-radius-lg);
+  --bs-border-radius-sm: 0.375rem;
+
+  --bs-primary: var(--md-primary);
+  --bs-primary-rgb: var(--md-primary-rgb);
+  --bs-secondary: var(--md-secondary);
+  --bs-secondary-rgb: var(--md-secondary-rgb);
+  --bs-success: var(--md-success);
+  --bs-success-rgb: var(--md-success-rgb);
+  --bs-warning: var(--md-warning);
+  --bs-warning-rgb: var(--md-warning-rgb);
+  --bs-danger: var(--md-danger);
+  --bs-danger-rgb: var(--md-danger-rgb);
+  --bs-info: var(--md-info);
+  --bs-info-rgb: var(--md-info-rgb);
+
+  --bs-link-color: var(--md-link);
+  --bs-link-hover-color: var(--md-link-hover);
+  --bs-card-bg: var(--md-surface);
+  --bs-card-border-color: var(--md-border);
+  --bs-card-cap-bg: var(--md-surface);
+  --bs-modal-bg: var(--md-surface);
+  --bs-modal-border-color: var(--md-border);
+  --bs-list-group-bg: var(--md-surface);
+  --bs-list-group-border-color: var(--md-border);
+  --bs-table-bg: var(--md-surface);
+  --bs-table-color: var(--md-text-primary);
+  --bs-table-border-color: var(--md-border);
+  --bs-table-hover-bg: var(--md-surface-hover);
+}
+
+/* Global Base & Smooth Theme Transition */
+html,
+body {
+  font-family: var(--md-font-sans);
+  background-color: var(--md-bg);
+  color: var(--md-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body,
+.card,
+.card-header,
+.modal-content,
+.list-group-item,
+.navbar,
+.form-control,
+.form-select,
+.btn,
+.table,
+.alert {
+  transition:
+    background-color var(--md-transition-theme),
+    color var(--md-transition-theme),
+    border-color var(--md-transition-theme),
+    box-shadow var(--md-transition-theme);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .card,
+  .card-header,
+  .modal-content,
+  .list-group-item,
+  .navbar,
+  .form-control,
+  .form-select,
+  .btn,
+  .table,
+  .alert {
+    transition: none !important;
+  }
+}
+
+/* Accessible Focus Ring */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--md-focus-ring);
+}
+
+/* Button Tokens */
+.btn-primary {
+  --bs-btn-bg: var(--md-primary-solid, var(--md-primary));
+  --bs-btn-border-color: var(--md-primary-solid, var(--md-primary));
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-bg: var(--md-primary-solid-hover, var(--md-primary-hover));
+  --bs-btn-hover-border-color: var(--md-primary-solid-hover, var(--md-primary-hover));
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-bg: var(--md-primary-hover);
+  --bs-btn-active-border-color: var(--md-primary-hover);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-disabled-bg: var(--md-primary-solid, var(--md-primary));
+  --bs-btn-disabled-border-color: var(--md-primary-solid, var(--md-primary));
+  border-radius: var(--md-radius-sm);
+  font-weight: var(--md-weight-medium);
+}
+
+[data-bs-theme='dark'] .btn-primary {
+  --bs-btn-color: #042f2e;
+  --bs-btn-bg: var(--md-primary);
+  --bs-btn-border-color: var(--md-primary);
+  --bs-btn-hover-bg: var(--md-primary-hover);
+  --bs-btn-hover-border-color: var(--md-primary-hover);
+  --bs-btn-hover-color: #042f2e;
+  --bs-btn-active-color: #042f2e;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--md-primary);
+  --bs-btn-border-color: var(--md-primary);
+  --bs-btn-hover-bg: var(--md-primary);
+  --bs-btn-hover-border-color: var(--md-primary);
+  --bs-btn-hover-color: var(--md-on-primary);
+  --bs-btn-active-bg: var(--md-primary);
+  --bs-btn-active-color: var(--md-on-primary);
+  border-radius: var(--md-radius-sm);
+  font-weight: var(--md-weight-medium);
+}
+
+/* Form Controls */
+.form-control,
+.form-select {
+  background-color: var(--md-surface);
+  color: var(--md-text-primary);
+  border-color: var(--md-input-border);
+  border-radius: var(--md-radius-sm);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--md-surface);
+  color: var(--md-text-primary);
+  border-color: var(--md-primary);
+  box-shadow: var(--md-focus-ring);
+}
+
+/* Surfaces & Cards */
+.card {
+  background-color: var(--md-surface);
+  border: 1px solid var(--md-border);
+  border-radius: var(--md-radius-lg);
+  box-shadow: var(--md-shadow-sm);
+}
+
+.card-header {
+  background-color: var(--md-surface);
+  border-bottom: 1px solid var(--md-border);
+}
+
+/* Navbar Theme Toggle Button */
+.md-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--md-radius-sm);
+  border: 1px solid var(--md-border);
+  background-color: var(--md-surface-alt);
+  color: var(--md-text-primary);
+  font-size: var(--md-text-xs);
+  font-weight: var(--md-weight-medium);
+  cursor: pointer;
+}
+
+.md-theme-toggle:hover {
+  background-color: var(--md-surface-hover);
+  border-color: var(--md-input-border);
+}
