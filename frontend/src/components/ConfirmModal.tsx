@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Form, Modal } from 'react-bootstrap';
+import { Button, Form, Modal, Spinner } from 'react-bootstrap';
 
 interface ConfirmModalProps {
   show: boolean;
@@ -34,13 +34,13 @@ export function ConfirmModal({
   return (
     <Modal show={show} onHide={onCancel} centered>
       <Modal.Header closeButton>
-        <Modal.Title>{title}</Modal.Title>
+        <Modal.Title className="fs-5 fw-semibold">{title}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <p className="mb-3">{message}</p>
         {showNoteInput && (
-          <Form.Group>
-            <Form.Label className="small">Note / Reason (optional)</Form.Label>
+          <Form.Group controlId="confirmModalNote">
+            <Form.Label className="small fw-medium">Note / Reason (optional)</Form.Label>
             <Form.Control
               type="text"
               placeholder="Enter note..."
@@ -51,11 +51,17 @@ export function ConfirmModal({
         )}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
-          Close
+        <Button variant="outline-secondary" onClick={onCancel} disabled={isSubmitting}>
+          Cancel
         </Button>
-        <Button variant={confirmVariant} onClick={handleConfirm} disabled={isSubmitting}>
-          {isSubmitting ? 'Processing...' : confirmLabel}
+        <Button
+          variant={confirmVariant}
+          onClick={handleConfirm}
+          disabled={isSubmitting}
+          className="d-inline-flex align-items-center gap-2"
+        >
+          {isSubmitting && <Spinner animation="border" size="sm" aria-hidden="true" />}
+          <span>{isSubmitting ? 'Processing...' : confirmLabel}</span>
         </Button>
       </Modal.Footer>
     </Modal>

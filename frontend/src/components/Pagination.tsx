@@ -19,10 +19,20 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
   }
 
   return (
-    <BsPagination className="mt-3 justify-content-center">
-      <BsPagination.Prev disabled={page === 0} onClick={() => onPageChange(page - 1)} />
-      {items}
-      <BsPagination.Next disabled={page + 1 >= totalPages} onClick={() => onPageChange(page + 1)} />
-    </BsPagination>
+    <nav aria-label="Pagination">
+      <BsPagination className="mt-3 mb-0 justify-content-center flex-wrap">
+        <BsPagination.Prev
+          disabled={page === 0}
+          onClick={() => onPageChange(page - 1)}
+          aria-label="Previous page"
+        />
+        {items}
+        <BsPagination.Next
+          disabled={page + 1 >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          aria-label="Next page"
+        />
+      </BsPagination>
+    </nav>
   );
 }

@@ -1,6 +1,15 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
-import { Badge, Button, Container, Nav, Navbar } from 'react-bootstrap';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Stethoscope,
+  Sun,
+} from 'lucide-react';
+import { Button, Container, Nav, Navbar } from 'react-bootstrap';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -10,11 +19,20 @@ const MODE_LABELS = {
   system: 'System',
 } as const;
 
-export function AppNavbar() {
+interface AppNavbarProps {
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
+  onOpenMobileMenu?: () => void;
+}
+
+export function AppNavbar({
+  sidebarCollapsed = false,
+  onToggleSidebar,
+  onOpenMobileMenu,
+}: AppNavbarProps) {
   const { isAuthenticated, user, logout } = useAuth();
   const { mode, resolvedTheme, cycleMode } = useTheme();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -26,12 +44,41 @@ export function AppNavbar() {
     mode === 'system' ? 'Light' : mode === 'light' ? 'Dark' : 'System';
 
   return (
-    <Navbar expand="lg" className="md-navbar sticky-top">
-      <Container>
-        <Navbar.Brand as={Link} to="/" className="fw-bold d-flex align-items-center gap-2">
-          <span>MediDesk</span>
-        </Navbar.Brand>
-        <div className="d-flex align-items-center gap-2 d-lg-none">
+    <Navbar className="md-navbar sticky-top">
+      <Container fluid className="px-3 px-lg-4">
+        <div className="d-flex align-items-center gap-2">
+          {isAuthenticated && onOpenMobileMenu && (
+            <button
+              type="button"
+              className="md-icon-btn d-lg-none"
+              onClick={onOpenMobileMenu}
+              aria-label="Open navigation menu"
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
+          )}
+          {isAuthenticated && onToggleSidebar && (
+            <button
+              type="button"
+              className="md-icon-btn d-none d-lg-inline-flex"
+              onClick={onToggleSidebar}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen size={17} aria-hidden="true" />
+              ) : (
+                <PanelLeftClose size={17} aria-hidden="true" />
+              )}
+            </button>
+          )}
+          <Navbar.Brand as={Link} to="/" className="fw-bold d-flex align-items-center gap-2 mb-0">
+            <Stethoscope size={20} aria-hidden="true" />
+            <span>MediDesk</span>
+          </Navbar.Brand>
+        </div>
+
+        <Nav className="align-items-center gap-2 ms-auto flex-row">
           <button
             type="button"
             className="md-theme-toggle"
@@ -40,96 +87,37 @@ export function AppNavbar() {
             title={`Theme: ${MODE_LABELS[mode]} (${resolvedTheme})`}
           >
             <ThemeIcon size={15} aria-hidden="true" />
-            <span>{MODE_LABELS[mode]}</span>
+            <span className="d-none d-sm-inline">{MODE_LABELS[mode]}</span>
           </button>
-          <Navbar.Toggle aria-controls="medidesk-nav" />
-        </div>
-        <Navbar.Collapse id="medidesk-nav">
-          <Nav className="me-auto">
-            {isAuthenticated && (
-              <>
-                <Nav.Link
-                  as={Link}
-                  to="/dashboard"
-                  active={location.pathname === '/dashboard'}
-                >
-                  Dashboard
-                </Nav.Link>
-                <Nav.Link
-                  as={Link}
-                  to="/doctors"
-                  active={location.pathname.startsWith('/doctors')}
-                >
-                  Doctors &amp; Slots
-                </Nav.Link>
-                <Nav.Link
-                  as={Link}
-                  to="/appointments"
-                  active={location.pathname.startsWith('/appointments')}
-                >
-                  Appointments
-                </Nav.Link>
-                <Nav.Link
-                  as={Link}
-                  to="/invoices"
-                  active={location.pathname.startsWith('/invoices')}
-                >
-                  Invoices
-                </Nav.Link>
-              </>
-            )}
-            {user?.role === 'DOCTOR' && (
-              <Nav.Link
-                as={Link}
-                to="/doctor/schedule"
-                active={location.pathname === '/doctor/schedule'}
+
+          {isAuthenticated && user ? (
+            <div className="d-flex align-items-center gap-2">
+              <div className="d-none d-md-flex align-items-center gap-2 small">
+                <span className="fw-medium">{user.fullName}</span>
+                <span className="md-role-badge">{user.role}</span>
+              </div>
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                onClick={handleLogout}
+                className="d-inline-flex align-items-center gap-1"
+                aria-label="Logout"
               >
-                My Schedule
+                <LogOut size={14} aria-hidden="true" />
+                <span className="d-none d-sm-inline">Logout</span>
+              </Button>
+            </div>
+          ) : (
+            <div className="d-flex align-items-center gap-1">
+              <Nav.Link as={NavLink} to="/login" className="px-2 py-1">
+                Login
               </Nav.Link>
-            )}
-            {user?.role === 'ADMIN' && (
-              <Nav.Link
-                as={Link}
-                to="/admin/doctors"
-                active={location.pathname === '/admin/doctors'}
-              >
-                Manage Doctors
+              <Nav.Link as={NavLink} to="/register" className="px-2 py-1">
+                Register
               </Nav.Link>
-            )}
-          </Nav>
-          <Nav className="align-items-center gap-2">
-            <button
-              type="button"
-              className="md-theme-toggle d-none d-lg-inline-flex"
-              onClick={cycleMode}
-              aria-label={`Theme mode: ${MODE_LABELS[mode]} (active: ${resolvedTheme}). Switch to ${nextModeLabel}.`}
-              title={`Theme: ${MODE_LABELS[mode]} (${resolvedTheme})`}
-            >
-              <ThemeIcon size={15} aria-hidden="true" />
-              <span>{MODE_LABELS[mode]}</span>
-            </button>
-            {isAuthenticated && user ? (
-              <>
-                <span className="small text-body-secondary">
-                  {user.fullName}{' '}
-                  <Badge bg="primary">{user.role}</Badge>
-                </span>
-                <Button variant="outline-secondary" size="sm" onClick={handleLogout}>
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <>
-                <Nav.Link as={Link} to="/login" active={location.pathname === '/login'}>
-                  Login
-                </Nav.Link>
-                <Nav.Link as={Link} to="/register" active={location.pathname === '/register'}>
-                  Register
-                </Nav.Link>
-              </>
-            )}
-          </Nav>
-        </Navbar.Collapse>
+            </div>
+          )}
+        </Nav>
       </Container>
     </Navbar>
   );
