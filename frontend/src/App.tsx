@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { AppNavbar } from './components/AppNavbar';
 import { AppRoutes } from './routes/AppRoutes';
+import { ThemeProvider } from './theme/ThemeContext';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,16 +16,18 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppNavbar />
-          <main>
-            <AppRoutes />
-          </main>
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppNavbar />
+            <main>
+              <AppRoutes />
+            </main>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MediDesk — Clinic Appointment & Billing</title>
+    <title>MediDesk — Clinic Appointment &amp; Billing</title>
+    <script>
+      (function () {
+        var mode = 'system';
+        try {
+          var saved = window.localStorage.getItem('medidesk-theme');
+          if (saved === 'light' || saved === 'dark' || saved === 'system') {
+            mode = saved;
+          }
+        } catch (e) {}
+        var resolved =
+          mode === 'system'
+            ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : mode;
+        document.documentElement.setAttribute('data-bs-theme', resolved);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

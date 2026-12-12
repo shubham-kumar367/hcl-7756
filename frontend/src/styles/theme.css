@@ -332,7 +332,29 @@ body,
   border-bottom: 1px solid var(--md-border);
 }
 
-/* Navbar Theme Toggle Button */
+/* Navbar & Theme Toggle */
+.md-navbar {
+  background-color: var(--md-surface);
+  border-bottom: 1px solid var(--md-border);
+  box-shadow: var(--md-shadow-sm);
+}
+
+.md-navbar .navbar-brand {
+  color: var(--md-primary);
+}
+
+.md-navbar .nav-link {
+  color: var(--md-text-muted);
+  font-weight: var(--md-weight-medium);
+  border-radius: var(--md-radius-sm);
+}
+
+.md-navbar .nav-link:hover,
+.md-navbar .nav-link.active {
+  color: var(--md-text-primary);
+  background-color: var(--md-surface-alt);
+}
+
 .md-theme-toggle {
   display: inline-flex;
   align-items: center;
