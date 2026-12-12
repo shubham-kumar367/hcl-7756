@@ -82,10 +82,10 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
 
       <Row className="g-3">
         <Col sm={6} lg={3}>
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Body>
+          <Card className="md-kpi-card h-100">
+            <Card.Body className="p-4">
               <div className="text-muted small">Appointments ({reportDate})</div>
-              <div className="fs-3 fw-bold">{daily?.totalAppointments ?? 0}</div>
+              <div className="fs-3 fw-bold mt-1">{daily?.totalAppointments ?? 0}</div>
               <div className="small text-muted">
                 Completed: {daily?.countsByStatus?.COMPLETED ?? 0}
               </div>
@@ -93,10 +93,10 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
           </Card>
         </Col>
         <Col sm={6} lg={3}>
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Body>
+          <Card className="md-kpi-card h-100">
+            <Card.Body className="p-4">
               <div className="text-muted small">No-Show Rate</div>
-              <div className="fs-3 fw-bold text-danger">
+              <div className="fs-3 fw-bold text-danger mt-1">
                 {daily ? `${daily.noShowRate}%` : '0%'}
               </div>
               <div className="small text-muted">No-shows: {daily?.noShowCount ?? 0}</div>
@@ -106,10 +106,10 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
         {isAdmin ? (
           <>
             <Col sm={6} lg={3}>
-              <Card className="border-0 shadow-sm h-100">
-                <Card.Body>
+              <Card className="md-kpi-card h-100">
+                <Card.Body className="p-4">
                   <div className="text-muted small">Collected Revenue</div>
-                  <div className="fs-3 fw-bold text-success">
+                  <div className="fs-3 fw-bold text-success mt-1">
                     {formatCurrency(rev?.collectedRevenue ?? 0)}
                   </div>
                   <div className="small text-muted">Paid invoices: {rev?.paidInvoices ?? 0}</div>
@@ -117,10 +117,10 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
               </Card>
             </Col>
             <Col sm={6} lg={3}>
-              <Card className="border-0 shadow-sm h-100">
-                <Card.Body>
+              <Card className="md-kpi-card h-100">
+                <Card.Body className="p-4">
                   <div className="text-muted small">Pending Receivables</div>
-                  <div className="fs-3 fw-bold text-warning">
+                  <div className="fs-3 fw-bold text-warning mt-1">
                     {formatCurrency(rev?.pendingAmount ?? 0)}
                   </div>
                   <div className="small text-muted">
@@ -132,8 +132,8 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
           </>
         ) : (
           <Col lg={6}>
-            <Card className="border-0 shadow-sm h-100">
-              <Card.Body className="d-flex flex-column justify-content-center gap-2">
+            <Card className="md-kpi-card h-100">
+              <Card.Body className="d-flex flex-column justify-content-center gap-2 p-4">
                 <div className="fw-semibold">Front Desk Quick Links</div>
                 <div className="d-flex flex-wrap gap-2">
                   <Link to="/doctors" className="btn btn-sm btn-primary">
@@ -154,11 +154,11 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
 
       <Row className="g-4">
         <Col lg={isAdmin ? 6 : 12}>
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Header className="bg-white fw-semibold">
+          <Card className="h-100">
+            <Card.Header className="fw-semibold py-3 px-4">
               Appointments &amp; No-Shows (7 Days Ending {reportDate})
             </Card.Header>
-            <Card.Body style={{ height: 300 }}>
+            <Card.Body className="md-chart-box">
               {dailyQuery.isLoading ? (
                 <Loader label="Loading chart..." />
               ) : (
@@ -181,11 +181,11 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
 
         {isAdmin && (
           <Col lg={6}>
-            <Card className="border-0 shadow-sm h-100">
-              <Card.Header className="bg-white fw-semibold">
+            <Card className="h-100">
+              <Card.Header className="fw-semibold py-3 px-4">
                 Revenue Trend ({fromDate} to {toDate})
               </Card.Header>
-              <Card.Body style={{ height: 300 }}>
+              <Card.Body className="md-chart-box">
                 {revenueQuery.isLoading ? (
                   <Loader label="Loading revenue chart..." />
                 ) : (
@@ -213,12 +213,12 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
 
       <Row className="g-4">
         <Col lg={isAdmin ? 6 : 12}>
-          <Card className="border-0 shadow-sm">
-            <Card.Header className="bg-white fw-semibold">
+          <Card>
+            <Card.Header className="fw-semibold py-3 px-4">
               Status Breakdown ({reportDate})
             </Card.Header>
             <Card.Body className="p-0">
-              <Table size="sm" className="mb-0">
+              <Table size="sm" hover className="md-table mb-0">
                 <tbody>
                   {daily &&
                     Object.entries(daily.countsByStatus).map(([status, count]) => (
@@ -235,12 +235,12 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
 
         {isAdmin && rev && (
           <Col lg={6}>
-            <Card className="border-0 shadow-sm">
-              <Card.Header className="bg-white fw-semibold">
+            <Card>
+              <Card.Header className="fw-semibold py-3 px-4">
                 Revenue by Payment Method
               </Card.Header>
               <Card.Body className="p-0">
-                <Table size="sm" className="mb-0">
+                <Table size="sm" hover className="md-table mb-0">
                   <tbody>
                     {Object.entries(rev.revenueByMethod).map(([method, amount]) => (
                       <tr key={method}>

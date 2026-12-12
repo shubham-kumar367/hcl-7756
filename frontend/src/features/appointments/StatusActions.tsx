@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Col, Form, Modal, Row } from 'react-bootstrap';
+import { CalendarClock, CheckCircle2, UserCheck, UserX, XCircle } from 'lucide-react';
+import { Alert, Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { appointmentApi } from '../../api/appointmentApi';
 import { extractApiErrorMessage } from '../../api/axiosClient';
@@ -9,11 +10,13 @@ import { useAuth } from '../../auth/useAuth';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
+import { useToast } from '../../components/ToastContext';
 import { Appointment, AppointmentStatus, Slot } from '../../types';
 import { addDaysIsoDate, formatSlotTime, todayIsoDate } from '../../utils/dateUtils';
 
 export function StatusActions({ appointment }: { appointment: Appointment }) {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -27,9 +30,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
   const statusMutation = useMutation({
     mutationFn: ({ status, note }: { status: AppointmentStatus; note?: string }) =>
       appointmentApi.changeStatus(appointment.id, { status, note }),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       setActionError(null);
       setConfirmTarget(null);
+      showToast(`Appointment status updated to ${updated.status}.`, 'success');
       queryClient.invalidateQueries({ queryKey: ['appointment', appointment.id] });
       queryClient.invalidateQueries({ queryKey: ['appointment-history', appointment.id] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
@@ -56,6 +60,7 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
     onSuccess: (newAppt) => {
       setShowReschedule(false);
       setActionError(null);
+      showToast(`Rescheduled to appointment ${newAppt.appointmentNo}.`, 'success');
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['slots', appointment.doctorId] });
       navigate(`/appointments/${newAppt.id}`);
@@ -72,7 +77,8 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
   const canConfirm = st === 'BOOKED' && isStaff;
   const canCheckIn = st === 'CONFIRMED' && isStaff;
   const canComplete = st === 'CHECKED_IN' && (role === 'DOCTOR' || role === 'ADMIN');
-  const canNoShow = st === 'CONFIRMED' && (role === 'RECEPTIONIST' || role === 'DOCTOR' || role === 'ADMIN');
+  const canNoShow =
+    st === 'CONFIRMED' && (role === 'RECEPTIONIST' || role === 'DOCTOR' || role === 'ADMIN');
   const canCancel = st === 'BOOKED' || st === 'CONFIRMED';
   const canReschedule =
     (st === 'BOOKED' || st === 'CONFIRMED') &&
@@ -89,8 +95,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
             size="sm"
             disabled={statusMutation.isPending}
             onClick={() => statusMutation.mutate({ status: 'CONFIRMED' })}
+            className="d-inline-flex align-items-center gap-1"
           >
-            Confirm
+            <CheckCircle2 size={14} aria-hidden="true" />
+            <span>Confirm</span>
           </Button>
         )}
         {canCheckIn && (
@@ -99,8 +107,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
             size="sm"
             disabled={statusMutation.isPending}
             onClick={() => statusMutation.mutate({ status: 'CHECKED_IN' })}
+            className="d-inline-flex align-items-center gap-1"
           >
-            Check In
+            <UserCheck size={14} aria-hidden="true" />
+            <span>Check In</span>
           </Button>
         )}
         {canComplete && (
@@ -109,8 +119,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
             size="sm"
             disabled={statusMutation.isPending}
             onClick={() => statusMutation.mutate({ status: 'COMPLETED' })}
+            className="d-inline-flex align-items-center gap-1"
           >
-            Mark Completed
+            <CheckCircle2 size={14} aria-hidden="true" />
+            <span>Mark Completed</span>
           </Button>
         )}
         {canNoShow && (
@@ -119,8 +131,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
             size="sm"
             disabled={statusMutation.isPending}
             onClick={() => setConfirmTarget('NO_SHOW')}
+            className="d-inline-flex align-items-center gap-1"
           >
-            Mark No-Show
+            <UserX size={14} aria-hidden="true" />
+            <span>Mark No-Show</span>
           </Button>
         )}
         {canReschedule && (
@@ -133,8 +147,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
               setSelectedNewSlot(null);
               setShowReschedule(true);
             }}
+            className="d-inline-flex align-items-center gap-1"
           >
-            Reschedule
+            <CalendarClock size={14} aria-hidden="true" />
+            <span>Reschedule</span>
           </Button>
         )}
         {canCancel && (
@@ -143,8 +159,10 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
             size="sm"
             disabled={statusMutation.isPending}
             onClick={() => setConfirmTarget('CANCELLED')}
+            className="d-inline-flex align-items-center gap-1"
           >
-            Cancel Appointment
+            <XCircle size={14} aria-hidden="true" />
+            <span>Cancel Appointment</span>
           </Button>
         )}
       </div>
@@ -170,37 +188,43 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
 
       <Modal show={showReschedule} onHide={() => setShowReschedule(false)} size="lg" centered>
         <Modal.Header closeButton>
-          <Modal.Title>Reschedule Appointment #{appointment.appointmentNo}</Modal.Title>
+          <Modal.Title className="fs-5 fw-semibold">
+            Reschedule Appointment #{appointment.appointmentNo}
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <ErrorAlert message={actionError} />
           <Row className="g-3 mb-3">
             <Col md={5}>
-              <Form.Label className="small fw-semibold">New Date</Form.Label>
-              <Form.Control
-                type="date"
-                min={todayIsoDate()}
-                max={addDaysIsoDate(30)}
-                value={rescheduleDate}
-                onChange={(e) => {
-                  setRescheduleDate(e.target.value);
-                  setSelectedNewSlot(null);
-                }}
-              />
+              <Form.Group controlId="rescheduleDateInput">
+                <Form.Label className="small fw-semibold">New Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  min={todayIsoDate()}
+                  max={addDaysIsoDate(30)}
+                  value={rescheduleDate}
+                  onChange={(e) => {
+                    setRescheduleDate(e.target.value);
+                    setSelectedNewSlot(null);
+                  }}
+                />
+              </Form.Group>
             </Col>
             <Col md={7}>
-              <Form.Label className="small fw-semibold">Reason (optional)</Form.Label>
-              <Form.Control
-                type="text"
-                placeholder="Reason for reschedule"
-                value={rescheduleReason}
-                onChange={(e) => setRescheduleReason(e.target.value)}
-              />
+              <Form.Group controlId="rescheduleReasonInput">
+                <Form.Label className="small fw-semibold">Reason (optional)</Form.Label>
+                <Form.Control
+                  type="text"
+                  placeholder="Reason for reschedule"
+                  value={rescheduleReason}
+                  onChange={(e) => setRescheduleReason(e.target.value)}
+                />
+              </Form.Group>
             </Col>
           </Row>
 
           {slotsQuery.isLoading ? (
-            <Loader label="Loading free slots..." />
+            <Loader variant="table" rows={3} label="Loading free slots..." />
           ) : slotsQuery.data && slotsQuery.data.length === 0 ? (
             <Alert variant="secondary" className="mb-0">
               No free slots available on {rescheduleDate}.
@@ -209,13 +233,21 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
             <Row className="g-2">
               {slotsQuery.data?.map((slot) => {
                 const isSelected = selectedNewSlot?.slotStart === slot.slotStart;
+                const isAvailable = slot.available;
                 return (
                   <Col xs={6} sm={4} md={3} key={slot.slotStart}>
                     <Button
-                      variant={isSelected ? 'primary' : 'outline-primary'}
+                      variant={
+                        !isAvailable
+                          ? 'outline-secondary'
+                          : isSelected
+                          ? 'primary'
+                          : 'outline-primary'
+                      }
                       size="sm"
-                      className="w-100"
-                      onClick={() => setSelectedNewSlot(slot)}
+                      disabled={!isAvailable}
+                      className={`w-100 ${!isAvailable ? 'md-slot-btn-unavailable' : ''}`}
+                      onClick={() => isAvailable && setSelectedNewSlot(slot)}
                     >
                       {formatSlotTime(slot.slotStart)}
                     </Button>
@@ -226,15 +258,19 @@ export function StatusActions({ appointment }: { appointment: Appointment }) {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowReschedule(false)}>
+          <Button variant="outline-secondary" onClick={() => setShowReschedule(false)}>
             Close
           </Button>
           <Button
             variant="primary"
             disabled={!selectedNewSlot || rescheduleMutation.isPending}
             onClick={() => rescheduleMutation.mutate()}
+            className="d-inline-flex align-items-center gap-2"
           >
-            {rescheduleMutation.isPending ? 'Rescheduling...' : 'Confirm Reschedule'}
+            {rescheduleMutation.isPending && <Spinner animation="border" size="sm" aria-hidden="true" />}
+            <span>
+              {rescheduleMutation.isPending ? 'Rescheduling...' : 'Confirm Reschedule'}
+            </span>
           </Button>
         </Modal.Footer>
       </Modal>

@@ -2,14 +2,18 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Badge, Button, Card, Col, Container, Form, ListGroup, Row, Table } from 'react-bootstrap';
+import { ArrowLeft, Percent, Receipt } from 'lucide-react';
+import { Button, Card, Col, Container, Form, ListGroup, Row, Spinner, Table } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { extractApiErrorMessage } from '../../api/axiosClient';
 import { billingApi } from '../../api/billingApi';
 import { useAuth } from '../../auth/useAuth';
+import { EmptyState } from '../../components/EmptyState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
+import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import { formatCurrency } from '../../utils/currency';
 import { PaymentForm } from './PaymentForm';
 
@@ -23,6 +27,7 @@ export function InvoiceView() {
   const { id } = useParams<{ id: string }>();
   const invoiceId = Number(id);
   const { user } = useAuth();
+  const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [discountError, setDiscountError] = useState<string | null>(null);
 
@@ -47,6 +52,7 @@ export function InvoiceView() {
     mutationFn: (values: DiscountFormValues) => billingApi.applyDiscount(invoiceId, values),
     onSuccess: () => {
       setDiscountError(null);
+      showToast('Invoice discount updated.', 'success');
       queryClient.invalidateQueries({ queryKey: ['invoice', invoiceId] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
     },
@@ -54,14 +60,21 @@ export function InvoiceView() {
   });
 
   if (invoiceQuery.isLoading) {
-    return <Loader label="Loading invoice..." />;
+    return (
+      <Container fluid="xl" className="py-4 px-3 px-lg-4">
+        <Loader variant="cards" rows={2} label="Loading invoice..." />
+      </Container>
+    );
   }
 
   if (invoiceQuery.error || !invoiceQuery.data) {
     return (
-      <Container className="py-4">
-        <ErrorAlert message={extractApiErrorMessage(invoiceQuery.error, 'Invoice not found')} />
-        <Link to="/invoices" className="btn btn-outline-secondary">
+      <Container fluid="xl" className="py-4 px-3 px-lg-4">
+        <ErrorAlert
+          message={extractApiErrorMessage(invoiceQuery.error, 'Invoice not found')}
+          onRetry={() => invoiceQuery.refetch()}
+        />
+        <Link to="/invoices" className="btn btn-outline-secondary btn-sm">
           Back to Invoices
         </Link>
       </Container>
@@ -73,114 +86,151 @@ export function InvoiceView() {
   const receptionistLimit = Number((inv.consultationFee * 0.2).toFixed(2));
 
   return (
-    <Container className="py-4">
+    <Container fluid="xl" className="py-4 px-3 px-lg-4">
       <div className="mb-3">
-        <Link to="/invoices" className="text-decoration-none small">
-          &larr; Back to Invoices
+        <Link
+          to="/invoices"
+          className="text-decoration-none small d-inline-flex align-items-center gap-1"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Back to Invoices</span>
         </Link>
       </div>
 
       <Row className="g-4">
         <Col lg={6}>
-          <Card className="border-0 shadow-sm mb-4">
-            <Card.Header className="bg-white d-flex justify-content-between align-items-center">
-              <span className="fw-bold">Invoice {inv.invoiceNo}</span>
-              <Badge bg={inv.status === 'PAID' ? 'success' : 'warning'}>{inv.status}</Badge>
+          <Card className="mb-4">
+            <Card.Header className="d-flex justify-content-between align-items-center py-3 px-4">
+              <h1 className="h5 fw-bold mb-0 d-flex align-items-center gap-2">
+                <Receipt size={18} className="text-primary" aria-hidden="true" />
+                <span>Invoice {inv.invoiceNo}</span>
+              </h1>
+              <StatusBadge status={inv.status} />
             </Card.Header>
             <ListGroup variant="flush">
-              <ListGroup.Item>
-                <strong>Appointment ID:</strong>{' '}
-                <Link to={`/appointments/${inv.appointmentId}`}>#{inv.appointmentId}</Link>
+              <ListGroup.Item className="px-4 py-3 d-flex justify-content-between">
+                <span className="text-muted">Appointment</span>
+                <Link to={`/appointments/${inv.appointmentId}`} className="fw-semibold">
+                  #{inv.appointmentId}
+                </Link>
               </ListGroup.Item>
-              <ListGroup.Item>
-                <strong>Patient ID:</strong> #{inv.patientId} · <strong>Doctor ID:</strong> #
-                {inv.doctorId}
+              <ListGroup.Item className="px-4 py-3 d-flex justify-content-between">
+                <span className="text-muted">Patient / Doctor</span>
+                <span>
+                  Patient #{inv.patientId} · Doctor #{inv.doctorId}
+                </span>
               </ListGroup.Item>
-              <ListGroup.Item>
-                <strong>Consultation Fee:</strong> {formatCurrency(inv.consultationFee)}
+              <ListGroup.Item className="px-4 py-3 d-flex justify-content-between">
+                <span className="text-muted">Consultation Fee</span>
+                <span>{formatCurrency(inv.consultationFee)}</span>
               </ListGroup.Item>
-              <ListGroup.Item>
-                <strong>Discount:</strong> -{formatCurrency(inv.discountAmount)}
-                {inv.discountApprovedBy && (
-                  <span className="small text-muted ms-2">
-                    (Approved by Admin #{inv.discountApprovedBy})
-                  </span>
-                )}
+              <ListGroup.Item className="px-4 py-3 d-flex justify-content-between">
+                <span className="text-muted">
+                  Discount
+                  {inv.discountApprovedBy && (
+                    <span className="small ms-1">(Admin #{inv.discountApprovedBy})</span>
+                  )}
+                </span>
+                <span className="text-success">-{formatCurrency(inv.discountAmount)}</span>
               </ListGroup.Item>
-              <ListGroup.Item>
-                <strong>Tax:</strong> +{formatCurrency(inv.taxAmount)}
+              <ListGroup.Item className="px-4 py-3 d-flex justify-content-between">
+                <span className="text-muted">Tax</span>
+                <span>+{formatCurrency(inv.taxAmount)}</span>
               </ListGroup.Item>
-              <ListGroup.Item className="fs-5 fw-bold">
-                Total Amount: {formatCurrency(inv.totalAmount)}
+              <ListGroup.Item className="px-4 py-3 d-flex justify-content-between align-items-center bg-body-tertiary">
+                <span className="fw-bold fs-5">Total Amount</span>
+                <span className="fw-bold fs-4 text-primary">
+                  {formatCurrency(inv.totalAmount)}
+                </span>
               </ListGroup.Item>
             </ListGroup>
           </Card>
 
-          <Card className="border-0 shadow-sm">
-            <Card.Header className="bg-white fw-semibold">Payments</Card.Header>
+          <Card>
+            <Card.Header className="fw-semibold py-3 px-4">Payment History</Card.Header>
             <Card.Body className="p-0">
-              <Table size="sm" responsive className="mb-0 align-middle">
-                <thead className="table-light">
-                  <tr>
-                    <th>Method</th>
-                    <th>Amount</th>
-                    <th>Ref</th>
-                    <th>Paid At</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inv.payments.map((p) => (
-                    <tr key={p.id}>
-                      <td>{p.method}</td>
-                      <td className="fw-semibold">{formatCurrency(p.amount)}</td>
-                      <td>{p.transactionRef || '—'}</td>
-                      <td className="small text-muted">
-                        {p.paidAt.replace('T', ' ').slice(0, 19)}
-                      </td>
-                    </tr>
-                  ))}
-                  {inv.payments.length === 0 && (
+              <div className="md-table-wrap">
+                <Table size="sm" hover className="md-table align-middle">
+                  <thead>
                     <tr>
-                      <td colSpan={4} className="text-center py-3 text-muted">
-                        No payments recorded yet.
-                      </td>
+                      <th>Method</th>
+                      <th>Amount</th>
+                      <th>Ref</th>
+                      <th>Paid At</th>
                     </tr>
-                  )}
-                </tbody>
-              </Table>
+                  </thead>
+                  <tbody>
+                    {inv.payments.map((p) => (
+                      <tr key={p.id}>
+                        <td className="fw-medium">{p.method}</td>
+                        <td className="fw-semibold">{formatCurrency(p.amount)}</td>
+                        <td>{p.transactionRef || '—'}</td>
+                        <td className="small text-muted">
+                          {p.paidAt.replace('T', ' ').slice(0, 19)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+              {inv.payments.length === 0 && (
+                <EmptyState
+                  icon={<Receipt size={22} />}
+                  title="No payments recorded"
+                  message="Completed payments will appear here with reference and timestamp."
+                />
+              )}
             </Card.Body>
           </Card>
         </Col>
 
         {isStaff && inv.status === 'PENDING' && (
           <Col lg={6} className="d-flex flex-column gap-4">
-            <Card className="border-0 shadow-sm">
-              <Card.Header className="bg-white fw-semibold">Apply Discount</Card.Header>
-              <Card.Body>
+            <Card>
+              <Card.Header className="fw-semibold py-3 px-4 d-flex align-items-center gap-2">
+                <Percent size={16} className="text-primary" aria-hidden="true" />
+                <span>Apply Discount</span>
+              </Card.Header>
+              <Card.Body className="p-4">
                 <ErrorAlert message={discountError} />
                 {user?.role === 'RECEPTIONIST' && (
-                  <p className="small text-muted mb-2">
+                  <p className="small text-muted mb-3">
                     Receptionist limit: up to 20% ({formatCurrency(receptionistLimit)}). Higher
                     discounts require Admin approval.
                   </p>
                 )}
                 <Form
                   onSubmit={discountForm.handleSubmit((v) => discountMutation.mutate(v))}
-                  className="d-flex gap-2 align-items-start"
+                  noValidate
                 >
-                  <Form.Control
-                    type="number"
-                    step="0.01"
-                    isInvalid={Boolean(discountForm.formState.errors.discountAmount)}
-                    {...discountForm.register('discountAmount')}
-                  />
-                  <Button
-                    type="submit"
-                    variant="outline-primary"
-                    disabled={discountMutation.isPending}
-                  >
-                    {discountMutation.isPending ? 'Updating...' : 'Apply'}
-                  </Button>
+                  <Form.Label htmlFor="discountAmountInput" className="small fw-semibold">
+                    Discount Amount (INR)
+                  </Form.Label>
+                  <div className="d-flex gap-2 align-items-start">
+                    <div className="flex-grow-1">
+                      <Form.Control
+                        id="discountAmountInput"
+                        type="number"
+                        step="0.01"
+                        isInvalid={Boolean(discountForm.formState.errors.discountAmount)}
+                        {...discountForm.register('discountAmount')}
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {discountForm.formState.errors.discountAmount?.message}
+                      </Form.Control.Feedback>
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="outline-primary"
+                      disabled={discountMutation.isPending}
+                      className="d-inline-flex align-items-center gap-1"
+                    >
+                      {discountMutation.isPending && (
+                        <Spinner animation="border" size="sm" aria-hidden="true" />
+                      )}
+                      <span>{discountMutation.isPending ? 'Updating...' : 'Apply'}</span>
+                    </Button>
+                  </div>
                 </Form>
               </Card.Body>
             </Card>

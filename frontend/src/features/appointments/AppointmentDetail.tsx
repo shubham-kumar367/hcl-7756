@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, History } from 'lucide-react';
 import { Card, Col, Container, ListGroup, Row, Table } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { appointmentApi } from '../../api/appointmentApi';
 import { extractApiErrorMessage } from '../../api/axiosClient';
 import { useAuth } from '../../auth/useAuth';
+import { EmptyState } from '../../components/EmptyState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -32,16 +34,21 @@ export function AppointmentDetail() {
   });
 
   if (apptQuery.isLoading) {
-    return <Loader label="Loading appointment..." />;
+    return (
+      <Container fluid="xl" className="py-4 px-3 px-lg-4">
+        <Loader variant="cards" rows={2} label="Loading appointment..." />
+      </Container>
+    );
   }
 
   if (apptQuery.error || !apptQuery.data) {
     return (
-      <Container className="py-4">
+      <Container fluid="xl" className="py-4 px-3 px-lg-4">
         <ErrorAlert
           message={extractApiErrorMessage(apptQuery.error, 'Failed to load appointment')}
+          onRetry={() => apptQuery.refetch()}
         />
-        <Link to="/appointments" className="btn btn-outline-secondary">
+        <Link to="/appointments" className="btn btn-outline-secondary btn-sm">
           Back to Appointments
         </Link>
       </Container>
@@ -51,42 +58,46 @@ export function AppointmentDetail() {
   const appt = apptQuery.data;
 
   return (
-    <Container className="py-4">
+    <Container fluid="xl" className="py-4 px-3 px-lg-4">
       <div className="mb-3">
-        <Link to="/appointments" className="text-decoration-none small">
-          &larr; Back to Appointments
+        <Link
+          to="/appointments"
+          className="text-decoration-none small d-inline-flex align-items-center gap-1"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Back to Appointments</span>
         </Link>
       </div>
 
       <Row className="g-4">
         <Col lg={6}>
-          <Card className="border-0 shadow-sm h-100">
-            <Card.Header className="bg-white d-flex justify-content-between align-items-center">
-              <span className="fw-bold">Appointment {appt.appointmentNo}</span>
+          <Card className="h-100">
+            <Card.Header className="d-flex justify-content-between align-items-center py-3 px-4">
+              <h1 className="h5 fw-bold mb-0">Appointment {appt.appointmentNo}</h1>
               <StatusBadge status={appt.status} />
             </Card.Header>
             <ListGroup variant="flush">
-              <ListGroup.Item>
+              <ListGroup.Item className="px-4 py-3">
                 <strong>Date:</strong> {appt.slotStart.slice(0, 10)}
               </ListGroup.Item>
-              <ListGroup.Item>
+              <ListGroup.Item className="px-4 py-3">
                 <strong>Slot:</strong> {formatSlotTime(appt.slotStart)} –{' '}
                 {formatSlotTime(appt.slotEnd)}
               </ListGroup.Item>
-              <ListGroup.Item>
+              <ListGroup.Item className="px-4 py-3">
                 <strong>Doctor ID:</strong> #{appt.doctorId}
               </ListGroup.Item>
-              <ListGroup.Item>
+              <ListGroup.Item className="px-4 py-3">
                 <strong>Patient ID:</strong> #{appt.patientId}
               </ListGroup.Item>
-              <ListGroup.Item>
+              <ListGroup.Item className="px-4 py-3">
                 <strong>Fee Snapshot:</strong> {formatCurrency(appt.feeSnapshot)}
               </ListGroup.Item>
-              <ListGroup.Item>
+              <ListGroup.Item className="px-4 py-3">
                 <strong>Reason:</strong> {appt.reason || '—'}
               </ListGroup.Item>
             </ListGroup>
-            <Card.Body>
+            <Card.Body className="p-4">
               <StatusActions appointment={appt} />
             </Card.Body>
           </Card>
@@ -94,44 +105,51 @@ export function AppointmentDetail() {
 
         {canViewHistory && (
           <Col lg={6}>
-            <Card className="border-0 shadow-sm h-100">
-              <Card.Header className="bg-white fw-semibold">Status Audit History</Card.Header>
+            <Card className="h-100">
+              <Card.Header className="fw-semibold py-3 px-4 d-flex align-items-center gap-2">
+                <History size={16} aria-hidden="true" />
+                <span>Status Audit History</span>
+              </Card.Header>
               <Card.Body className="p-0">
                 {historyQuery.isLoading ? (
-                  <Loader label="Loading history..." />
+                  <Loader variant="table" rows={3} label="Loading history..." />
                 ) : (
-                  <Table size="sm" hover responsive className="mb-0 align-middle">
-                    <thead className="table-light">
-                      <tr>
-                        <th>Transition</th>
-                        <th>By User</th>
-                        <th>Note</th>
-                        <th>When</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {historyQuery.data?.map((h) => (
-                        <tr key={h.id}>
-                          <td>
-                            {h.oldStatus ? `${h.oldStatus} → ` : ''}
-                            <strong>{h.newStatus}</strong>
-                          </td>
-                          <td>#{h.changedBy}</td>
-                          <td>{h.note || '—'}</td>
-                          <td className="small text-muted">
-                            {h.changedAt.replace('T', ' ').slice(0, 19)}
-                          </td>
-                        </tr>
-                      ))}
-                      {historyQuery.data?.length === 0 && (
-                        <tr>
-                          <td colSpan={4} className="text-center py-3 text-muted">
-                            No history recorded.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </Table>
+                  <>
+                    <div className="md-table-wrap">
+                      <Table size="sm" hover className="md-table align-middle">
+                        <thead>
+                          <tr>
+                            <th>Transition</th>
+                            <th>By User</th>
+                            <th>Note</th>
+                            <th>When</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {historyQuery.data?.map((h) => (
+                            <tr key={h.id}>
+                              <td>
+                                {h.oldStatus ? `${h.oldStatus} → ` : ''}
+                                <strong>{h.newStatus}</strong>
+                              </td>
+                              <td>#{h.changedBy}</td>
+                              <td>{h.note || '—'}</td>
+                              <td className="small text-muted">
+                                {h.changedAt.replace('T', ' ').slice(0, 19)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                    {historyQuery.data?.length === 0 && (
+                      <EmptyState
+                        icon={<History size={22} />}
+                        title="No status transitions yet"
+                        message="Changes to this appointment status will be audited here."
+                      />
+                    )}
+                  </>
                 )}
               </Card.Body>
             </Card>

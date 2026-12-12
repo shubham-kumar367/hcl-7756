@@ -1,3 +1,4 @@
+import { CalendarClock } from 'lucide-react';
 import { Alert, Col, Container, Row } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
@@ -14,21 +15,27 @@ export function DoctorSchedulePage() {
 
   if (!resolvedDoctorId || !Number.isFinite(resolvedDoctorId)) {
     return (
-      <Container className="py-4">
+      <Container fluid="xl" className="py-4 px-3 px-lg-4">
         <Alert variant="warning">No doctor profile associated with this route.</Alert>
       </Container>
     );
   }
 
   return (
-    <Container className="py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <Container fluid="xl" className="py-4 px-3 px-lg-4">
+      <div className="md-page-header">
         <div>
-          <h2 className="fw-bold mb-1">Schedule &amp; Leave Management</h2>
-          <p className="text-muted mb-0">Doctor ID #{resolvedDoctorId}</p>
+          <h1 className="h3 fw-bold mb-1">Schedule &amp; Leave Management</h1>
+          <p className="text-muted small mb-0">
+            Configure weekly consultation hours and leave blocks for Doctor #{resolvedDoctorId}
+          </p>
         </div>
-        <Link to={`/doctors/${resolvedDoctorId}/slots`} className="btn btn-outline-primary btn-sm">
-          Preview Generated Slots
+        <Link
+          to={`/doctors/${resolvedDoctorId}/slots`}
+          className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2"
+        >
+          <CalendarClock size={15} aria-hidden="true" />
+          <span>Preview Generated Slots</span>
         </Link>
       </div>
 

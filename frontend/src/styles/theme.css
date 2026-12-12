@@ -708,6 +708,11 @@ body,
   min-width: 13.75rem;
 }
 
+.md-search-box {
+  width: 100%;
+  max-width: 24rem;
+}
+
 .md-slot-btn {
   min-width: 5.75rem;
   font-variant-numeric: tabular-nums;

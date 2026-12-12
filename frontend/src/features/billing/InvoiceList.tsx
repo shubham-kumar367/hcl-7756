@@ -1,126 +1,157 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, Card, Col, Container, Form, Row, Table } from 'react-bootstrap';
+import { Receipt, RotateCcw } from 'lucide-react';
+import { Button, Card, Col, Container, Form, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../../api/axiosClient';
 import { billingApi } from '../../api/billingApi';
 import { useAuth } from '../../auth/useAuth';
+import { EmptyState } from '../../components/EmptyState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
 import { Pagination } from '../../components/Pagination';
+import { StatusBadge } from '../../components/StatusBadge';
 import { InvoiceStatus } from '../../types';
 import { formatCurrency } from '../../utils/currency';
-
-const INVOICE_STATUS_VARIANTS: Record<InvoiceStatus, string> = {
-  PENDING: 'warning',
-  PAID: 'success',
-  CANCELLED: 'secondary',
-  REFUNDED: 'info',
-};
 
 export function InvoiceList() {
   const { user } = useAuth();
   const [status, setStatus] = useState<InvoiceStatus | ''>('');
   const [page, setPage] = useState(0);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['invoices', status, page],
     queryFn: () => billingApi.listInvoices({ status, page, size: 10 }),
   });
 
   return (
-    <Container className="py-4">
-      <Row className="align-items-center mb-4 g-3">
-        <Col md={7}>
-          <h2 className="fw-bold mb-1">Invoices</h2>
-          <p className="text-muted mb-0">
+    <Container fluid="xl" className="py-4 px-3 px-lg-4">
+      <div className="md-page-header">
+        <div>
+          <h1 className="h3 fw-bold mb-1">Invoices</h1>
+          <p className="text-muted small mb-0">
             {user?.role === 'PATIENT'
               ? 'Your visit bills and payment receipts'
               : user?.role === 'DOCTOR'
                 ? 'Invoices generated for your completed consultations'
                 : 'Clinic billing, discounts, and payment collection'}
           </p>
-        </Col>
-        <Col md={3}>
-          <Form.Select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as InvoiceStatus | '');
-              setPage(0);
-            }}
-          >
-            <option value="">All Statuses</option>
-            <option value="PENDING">PENDING</option>
-            <option value="PAID">PAID</option>
-            <option value="CANCELLED">CANCELLED</option>
-            <option value="REFUNDED">REFUNDED</option>
-          </Form.Select>
-        </Col>
-        <Col md={2}>
-          {status && (
-            <Button
-              variant="outline-secondary"
-              className="w-100"
-              onClick={() => {
-                setStatus('');
-                setPage(0);
-              }}
-            >
-              Reset
-            </Button>
-          )}
-        </Col>
-      </Row>
+        </div>
+      </div>
 
-      {error && <ErrorAlert message={extractApiErrorMessage(error, 'Failed to load invoices')} />}
+      <Card className="mb-4">
+        <Card.Body className="p-3">
+          <Row className="g-3 align-items-end">
+            <Col sm={6} md={4}>
+              <Form.Label htmlFor="invoiceStatusFilter" className="small fw-semibold mb-1">
+                Invoice Status
+              </Form.Label>
+              <Form.Select
+                id="invoiceStatusFilter"
+                value={status}
+                onChange={(e) => {
+                  setStatus(e.target.value as InvoiceStatus | '');
+                  setPage(0);
+                }}
+              >
+                <option value="">All Statuses</option>
+                <option value="PENDING">PENDING</option>
+                <option value="PAID">PAID</option>
+                <option value="CANCELLED">CANCELLED</option>
+                <option value="REFUNDED">REFUNDED</option>
+              </Form.Select>
+            </Col>
+            <Col md={8} className="d-flex justify-content-md-end">
+              {status && (
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => {
+                    setStatus('');
+                    setPage(0);
+                  }}
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Reset Filter</span>
+                </Button>
+              )}
+            </Col>
+          </Row>
+        </Card.Body>
+      </Card>
+
+      {error && (
+        <ErrorAlert
+          message={extractApiErrorMessage(error, 'Failed to load invoices')}
+          onRetry={() => refetch()}
+        />
+      )}
 
       {isLoading ? (
-        <Loader label="Loading invoices..." />
+        <Card>
+          <Loader variant="table" rows={5} label="Loading invoices..." />
+        </Card>
       ) : (
-        <Card className="border-0 shadow-sm">
+        <Card>
           <Card.Body className="p-0">
-            <Table responsive hover className="mb-0 align-middle">
-              <thead className="table-light">
-                <tr>
-                  <th>Invoice #</th>
-                  <th>Appt ID</th>
-                  <th>Fee</th>
-                  <th>Discount</th>
-                  <th>Tax</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th className="text-end">Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.content.map((inv) => (
-                  <tr key={inv.id}>
-                    <td className="fw-semibold">{inv.invoiceNo}</td>
-                    <td>#{inv.appointmentId}</td>
-                    <td>{formatCurrency(inv.consultationFee)}</td>
-                    <td>{formatCurrency(inv.discountAmount)}</td>
-                    <td>{formatCurrency(inv.taxAmount)}</td>
-                    <td className="fw-bold">{formatCurrency(inv.totalAmount)}</td>
-                    <td>
-                      <Badge bg={INVOICE_STATUS_VARIANTS[inv.status]}>{inv.status}</Badge>
-                    </td>
-                    <td className="text-end">
-                      <Link to={`/invoices/${inv.id}`} className="btn btn-sm btn-outline-primary">
-                        View
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-                {data?.content.length === 0 && (
+            <div className="md-table-wrap">
+              <Table hover className="md-table align-middle">
+                <thead>
                   <tr>
-                    <td colSpan={8} className="text-center py-4 text-muted">
-                      No invoices found. Invoices are created automatically when appointments are
-                      marked COMPLETED.
-                    </td>
+                    <th>Invoice #</th>
+                    <th>Appt ID</th>
+                    <th>Fee</th>
+                    <th>Discount</th>
+                    <th>Tax</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th className="text-end">Details</th>
                   </tr>
-                )}
-              </tbody>
-            </Table>
+                </thead>
+                <tbody>
+                  {data?.content.map((inv) => (
+                    <tr key={inv.id}>
+                      <td className="fw-semibold">{inv.invoiceNo}</td>
+                      <td>#{inv.appointmentId}</td>
+                      <td>{formatCurrency(inv.consultationFee)}</td>
+                      <td>{formatCurrency(inv.discountAmount)}</td>
+                      <td>{formatCurrency(inv.taxAmount)}</td>
+                      <td className="fw-bold">{formatCurrency(inv.totalAmount)}</td>
+                      <td>
+                        <StatusBadge status={inv.status} />
+                      </td>
+                      <td className="text-end">
+                        <Link to={`/invoices/${inv.id}`} className="btn btn-sm btn-outline-primary">
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+            {data?.content.length === 0 && (
+              <EmptyState
+                icon={<Receipt size={24} />}
+                title="No invoices found"
+                message="Invoices are generated automatically when appointments are marked COMPLETED."
+                action={
+                  status ? (
+                    <Button
+                      variant="outline-primary"
+                      size="sm"
+                      onClick={() => {
+                        setStatus('');
+                        setPage(0);
+                      }}
+                    >
+                      Show All Invoices
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
           </Card.Body>
         </Card>
       )}
