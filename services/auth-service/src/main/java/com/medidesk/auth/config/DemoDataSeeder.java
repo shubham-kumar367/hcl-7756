@@ -56,7 +56,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         String encoded = passwordEncoder.encode(demoPassword);
 
-        saveUser("Aarav Mehta", "admin@medidesk.local", "9800000001", Role.ADMIN, encoded);
+        saveUser("Shubham Kumar", "admin@medidesk.local", "9800000001", Role.ADMIN, encoded);
         saveUser("Priya Nair", "reception@medidesk.local", "9800000002", Role.RECEPTIONIST, encoded);
 
         User doc1User = saveUser("Dr. Vikram Sharma", "dr.sharma@medidesk.local", "9800000003", Role.DOCTOR, encoded);

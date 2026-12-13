@@ -153,7 +153,7 @@ When `SEED_DEMO_DATA=true` (enabled by default), idempotent startup seeders popu
 
 | Role | Email | Notes |
 |---|---|---|
-| `ADMIN` | `admin@medidesk.local` | Aarav Mehta — manages doctors & clinic reports |
+| `ADMIN` | `admin@medidesk.local` | Shubham Kumar — manages doctors & clinic reports |
 | `RECEPTIONIST` | `reception@medidesk.local` | Priya Nair — check-in, desk booking, discounts & payments |
 | `DOCTOR` | `dr.sharma@medidesk.local` | Dr. Vikram Sharma (`doctorId=1`, General Medicine, INR 500.00 fee) |
 | `DOCTOR` | `dr.kapoor@medidesk.local` | Dr. Ananya Kapoor (`doctorId=2`, Pediatrics, INR 650.00 fee) |
