@@ -37,6 +37,22 @@
       }
     },
     {
+      "name": "Download Invoice PDF",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/pdf"
+      }
+    },
+    {
+      "name": "Resend Invoice Email (Admin / Receptionist)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/resend-email"
+      }
+    },
+    {
       "name": "Apply Discount (Admin / Receptionist)",
       "request": {
         "method": "PATCH",
