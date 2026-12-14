@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Percent, Receipt } from 'lucide-react';
+import { ArrowLeft, Download, Mail, Percent, Receipt } from 'lucide-react';
 import { Button, Card, Col, Container, Form, ListGroup, Row, Spinner, Table } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import { Loader } from '../../components/Loader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/ToastContext';
 import { formatCurrency } from '../../utils/currency';
+import { extractDownloadErrorMessage, triggerBrowserDownload } from '../../utils/fileDownload';
 import { PaymentForm } from './PaymentForm';
 
 const discountSchema = z.object({
@@ -30,6 +31,9 @@ export function InvoiceView() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [discountError, setDiscountError] = useState<string | null>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   const invoiceQuery = useQuery({
     queryKey: ['invoice', invoiceId],
@@ -59,6 +63,28 @@ export function InvoiceView() {
     onError: (err) => setDiscountError(extractApiErrorMessage(err, 'Failed to apply discount')),
   });
 
+  const resendEmailMutation = useMutation({
+    mutationFn: () => billingApi.resendEmail(invoiceId),
+    onSuccess: (res) => {
+      setEmailError(null);
+      showToast(res.message || 'Invoice email queued for delivery.', 'success');
+    },
+    onError: (err) => setEmailError(extractApiErrorMessage(err, 'Failed to email invoice copy')),
+  });
+
+  const handleDownloadPdf = async (idToDownload: number, invoiceNo: string) => {
+    setPdfError(null);
+    setIsDownloadingPdf(true);
+    try {
+      const { blob, filename } = await billingApi.downloadPdf(idToDownload, invoiceNo);
+      triggerBrowserDownload(blob, filename);
+    } catch (err) {
+      setPdfError(await extractDownloadErrorMessage(err));
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
   if (invoiceQuery.isLoading) {
     return (
       <Container fluid="xl" className="py-4 px-3 px-lg-4">
@@ -87,7 +113,7 @@ export function InvoiceView() {
 
   return (
     <Container fluid="xl" className="py-4 px-3 px-lg-4">
-      <div className="mb-3">
+      <div className="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <Link
           to="/invoices"
           className="text-decoration-none small d-inline-flex align-items-center gap-1"
@@ -95,7 +121,44 @@ export function InvoiceView() {
           <ArrowLeft size={14} aria-hidden="true" />
           <span>Back to Invoices</span>
         </Link>
+        <div className="d-flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline-primary"
+            size="sm"
+            disabled={isDownloadingPdf}
+            onClick={() => handleDownloadPdf(inv.id, inv.invoiceNo)}
+            className="d-inline-flex align-items-center gap-1"
+          >
+            {isDownloadingPdf ? (
+              <Spinner animation="border" size="sm" aria-hidden="true" />
+            ) : (
+              <Download size={14} aria-hidden="true" />
+            )}
+            <span>{isDownloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
+          </Button>
+          {isStaff && (
+            <Button
+              type="button"
+              variant="outline-secondary"
+              size="sm"
+              disabled={resendEmailMutation.isPending}
+              onClick={() => resendEmailMutation.mutate()}
+              className="d-inline-flex align-items-center gap-1"
+            >
+              {resendEmailMutation.isPending ? (
+                <Spinner animation="border" size="sm" aria-hidden="true" />
+              ) : (
+                <Mail size={14} aria-hidden="true" />
+              )}
+              <span>{resendEmailMutation.isPending ? 'Sending...' : 'Email me a copy'}</span>
+            </Button>
+          )}
+        </div>
       </div>
+
+      <ErrorAlert message={pdfError} />
+      <ErrorAlert message={emailError} />
 
       <Row className="g-4">
         <Col lg={6}>

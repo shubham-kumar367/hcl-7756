@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Receipt, RotateCcw } from 'lucide-react';
-import { Button, Card, Col, Container, Form, Row, Table } from 'react-bootstrap';
+import { Download, Receipt, RotateCcw } from 'lucide-react';
+import { Button, Card, Col, Container, Form, Row, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../../api/axiosClient';
 import { billingApi } from '../../api/billingApi';
@@ -13,16 +13,32 @@ import { Pagination } from '../../components/Pagination';
 import { StatusBadge } from '../../components/StatusBadge';
 import { InvoiceStatus } from '../../types';
 import { formatCurrency } from '../../utils/currency';
+import { extractDownloadErrorMessage, triggerBrowserDownload } from '../../utils/fileDownload';
 
 export function InvoiceList() {
   const { user } = useAuth();
   const [status, setStatus] = useState<InvoiceStatus | ''>('');
   const [page, setPage] = useState(0);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['invoices', status, page],
     queryFn: () => billingApi.listInvoices({ status, page, size: 10 }),
   });
+
+  const handleDownloadPdf = async (invoiceId: number, invoiceNo: string) => {
+    setDownloadError(null);
+    setDownloadingId(invoiceId);
+    try {
+      const { blob, filename } = await billingApi.downloadPdf(invoiceId, invoiceNo);
+      triggerBrowserDownload(blob, filename);
+    } catch (err) {
+      setDownloadError(await extractDownloadErrorMessage(err));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   return (
     <Container fluid="xl" className="py-4 px-3 px-lg-4">
@@ -81,6 +97,8 @@ export function InvoiceList() {
         </Card.Body>
       </Card>
 
+      <ErrorAlert message={downloadError} />
+
       {error && (
         <ErrorAlert
           message={extractApiErrorMessage(error, 'Failed to load invoices')}
@@ -106,28 +124,49 @@ export function InvoiceList() {
                     <th>Tax</th>
                     <th>Total</th>
                     <th>Status</th>
-                    <th className="text-end">Details</th>
+                    <th className="text-end">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data?.content.map((inv) => (
-                    <tr key={inv.id}>
-                      <td className="fw-semibold">{inv.invoiceNo}</td>
-                      <td>#{inv.appointmentId}</td>
-                      <td>{formatCurrency(inv.consultationFee)}</td>
-                      <td>{formatCurrency(inv.discountAmount)}</td>
-                      <td>{formatCurrency(inv.taxAmount)}</td>
-                      <td className="fw-bold">{formatCurrency(inv.totalAmount)}</td>
-                      <td>
-                        <StatusBadge status={inv.status} />
-                      </td>
-                      <td className="text-end">
-                        <Link to={`/invoices/${inv.id}`} className="btn btn-sm btn-outline-primary">
-                          View
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {data?.content.map((inv) => {
+                    const isDownloading = downloadingId === inv.id;
+                    return (
+                      <tr key={inv.id}>
+                        <td className="fw-semibold">{inv.invoiceNo}</td>
+                        <td>#{inv.appointmentId}</td>
+                        <td>{formatCurrency(inv.consultationFee)}</td>
+                        <td>{formatCurrency(inv.discountAmount)}</td>
+                        <td>{formatCurrency(inv.taxAmount)}</td>
+                        <td className="fw-bold">{formatCurrency(inv.totalAmount)}</td>
+                        <td>
+                          <StatusBadge status={inv.status} />
+                        </td>
+                        <td className="text-end">
+                          <div className="d-inline-flex flex-wrap gap-2 justify-content-end">
+                            <Button
+                              type="button"
+                              variant="outline-secondary"
+                              size="sm"
+                              disabled={isDownloading}
+                              onClick={() => handleDownloadPdf(inv.id, inv.invoiceNo)}
+                              className="d-inline-flex align-items-center gap-1"
+                              aria-label={`Download PDF for ${inv.invoiceNo}`}
+                            >
+                              {isDownloading ? (
+                                <Spinner animation="border" size="sm" aria-hidden="true" />
+                              ) : (
+                                <Download size={14} aria-hidden="true" />
+                              )}
+                              <span>{isDownloading ? 'Downloading...' : 'Download PDF'}</span>
+                            </Button>
+                            <Link to={`/invoices/${inv.id}`} className="btn btn-sm btn-outline-primary">
+                              View
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </Table>
             </div>

@@ -1,5 +1,6 @@
 import { axiosClient } from './axiosClient';
 import { Invoice, InvoiceStatus, Page, PaymentMethod } from '../types';
+import { parseContentDispositionFilename } from '../utils/fileDownload';
 
 export interface ApplyDiscountPayload {
   discountAmount: number;
@@ -39,6 +40,30 @@ export const billingApi = {
 
   recordPayment: async (id: number, payload: RecordPaymentPayload): Promise<Invoice> => {
     const { data } = await axiosClient.post<Invoice>(`/api/invoices/${id}/payments`, payload);
+    return data;
+  },
+
+  downloadPdf: async (
+    id: number,
+    invoiceNo?: string
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const fallback = invoiceNo ? `invoice-${invoiceNo}.pdf` : `invoice-${id}.pdf`;
+    const response = await axiosClient.get<Blob>(`/api/invoices/${id}/pdf`, {
+      responseType: 'blob',
+    });
+    const disposition = response.headers?.['content-disposition'] as string | undefined;
+    const filename = parseContentDispositionFilename(disposition, fallback);
+    return { blob: response.data, filename };
+  },
+
+  resendEmail: async (
+    id: number
+  ): Promise<{ message: string; invoiceId?: number; invoiceNo?: string }> => {
+    const { data } = await axiosClient.post<{
+      message: string;
+      invoiceId?: number;
+      invoiceNo?: string;
+    }>(`/api/invoices/${id}/resend-email`);
     return data;
   },
 };
