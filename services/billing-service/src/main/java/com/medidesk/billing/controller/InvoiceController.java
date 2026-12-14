@@ -24,6 +24,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/invoices")
 public class InvoiceController {
@@ -90,5 +92,25 @@ public class InvoiceController {
             @AuthenticationPrincipal AuthenticatedUser actor) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(invoiceService.recordPayment(id, request, actor));
+    }
+
+    @PostMapping("/{id}/resend-email")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST','ADMIN')")
+    @Operation(
+            summary = "Resend invoice email with PDF",
+            description = "Queues another invoice email delivery for the patient (rate limited per invoice)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Email resend queued"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT"),
+            @ApiResponse(responseCode = "403", description = "Only receptionist or admin can resend invoice emails"),
+            @ApiResponse(responseCode = "404", description = "Invoice not found"),
+            @ApiResponse(responseCode = "429", description = "Rate limit exceeded; retry after cooldown")
+    })
+    public ResponseEntity<Map<String, String>> resendInvoiceEmail(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        invoiceService.resendInvoiceEmail(id, actor);
+        return ResponseEntity.accepted().body(Map.of("message", "Invoice email queued for delivery"));
     }
 }

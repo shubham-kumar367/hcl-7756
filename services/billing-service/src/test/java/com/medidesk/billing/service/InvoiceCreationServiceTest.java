@@ -3,6 +3,7 @@ package com.medidesk.billing.service;
 import com.medidesk.billing.entity.Invoice;
 import com.medidesk.billing.entity.ProcessedEvent;
 import com.medidesk.billing.enums.InvoiceStatus;
+import com.medidesk.billing.messaging.InvoiceCreatedDomainEvent;
 import com.medidesk.billing.repository.InvoiceRepository;
 import com.medidesk.billing.repository.ProcessedEventRepository;
 import com.medidesk.common.event.AppointmentEvent;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -31,6 +33,8 @@ class InvoiceCreationServiceTest {
     private InvoiceRepository invoiceRepository;
     @Mock
     private ProcessedEventRepository processedEventRepository;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private InvoiceCreationService creationService;
 
@@ -41,7 +45,7 @@ class InvoiceCreationServiceTest {
                 ZoneOffset.UTC
         );
         creationService = new InvoiceCreationService(
-                invoiceRepository, processedEventRepository, clock, new BigDecimal("5.0")
+                invoiceRepository, processedEventRepository, eventPublisher, clock, new BigDecimal("5.0")
         );
     }
 
@@ -84,6 +88,7 @@ class InvoiceCreationServiceTest {
         assertEquals(new BigDecimal("525.00"), saved.getTotalAmount());
         assertEquals(InvoiceStatus.PENDING, saved.getStatus());
         verify(processedEventRepository).saveAndFlush(any(ProcessedEvent.class));
+        verify(eventPublisher).publishEvent(any(InvoiceCreatedDomainEvent.class));
     }
 
     @Test

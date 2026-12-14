@@ -12,6 +12,8 @@ import com.medidesk.billing.enums.InvoiceStatus;
 import com.medidesk.billing.enums.PaymentMethod;
 import com.medidesk.billing.exception.BusinessValidationException;
 import com.medidesk.billing.exception.ConflictException;
+import com.medidesk.billing.exception.TooManyRequestsException;
+import com.medidesk.billing.messaging.InvoiceCreatedDomainEvent;
 import com.medidesk.billing.messaging.InvoicePaidDomainEvent;
 import com.medidesk.billing.repository.InvoiceRepository;
 import com.medidesk.billing.repository.PaymentRepository;
@@ -64,7 +66,7 @@ class InvoiceServiceTest {
                 ZoneOffset.UTC
         );
         InvoiceCreationService creationService = new InvoiceCreationService(
-                invoiceRepository, processedEventRepository, clock, new BigDecimal("5.0")
+                invoiceRepository, processedEventRepository, eventPublisher, clock, new BigDecimal("5.0")
         );
         invoiceService = new InvoiceService(
                 invoiceRepository,
@@ -185,6 +187,19 @@ class InvoiceServiceTest {
         assertEquals("INV-261210-TEST01", file.invoiceNo());
         assertTrue(file.content().length > 500);
         assertEquals("%PDF", new String(file.content(), 0, 4));
+    }
+
+    @Test
+    void resendInvoiceEmail_withinCooldown_throwsTooManyRequests() {
+        Invoice invoice = samplePendingInvoice();
+        when(invoiceRepository.findById(1L)).thenReturn(Optional.of(invoice));
+
+        invoiceService.resendInvoiceEmail(1L, receptionist);
+        verify(eventPublisher).publishEvent(any(InvoiceCreatedDomainEvent.class));
+
+        assertThrows(TooManyRequestsException.class, () ->
+                invoiceService.resendInvoiceEmail(1L, receptionist)
+        );
     }
 
     private Invoice samplePendingInvoice() {

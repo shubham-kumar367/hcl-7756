@@ -11,6 +11,19 @@ public record InvoicePaidEvent(
         Long appointmentId,
         Long patientId,
         Long doctorId,
-        BigDecimal amount
+        BigDecimal amount,
+        boolean resend
 ) {
+    public InvoicePaidEvent(
+            String eventId,
+            LocalDateTime occurredAt,
+            Long invoiceId,
+            String invoiceNo,
+            Long appointmentId,
+            Long patientId,
+            Long doctorId,
+            BigDecimal amount
+    ) {
+        this(eventId, occurredAt, invoiceId, invoiceNo, appointmentId, patientId, doctorId, amount, false);
+    }
 }

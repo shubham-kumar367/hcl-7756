@@ -1,6 +1,7 @@
 package com.medidesk.billing.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medidesk.billing.security.InternalTokenFilter;
 import com.medidesk.billing.security.JwtAuthenticationFilter;
 import com.medidesk.billing.security.RestAccessDeniedHandler;
 import com.medidesk.billing.security.RestAuthenticationEntryPoint;
@@ -40,6 +41,12 @@ public class SecurityConfig {
     }
 
     @Bean
+    public InternalTokenFilter internalTokenFilter(@Value("${medidesk.internal.token}") String expectedToken,
+                                                   ObjectMapper objectMapper) {
+        return new InternalTokenFilter(expectedToken, objectMapper);
+    }
+
+    @Bean
     public RestAuthenticationEntryPoint restAuthenticationEntryPoint(ObjectMapper objectMapper) {
         return new RestAuthenticationEntryPoint(objectMapper);
     }
@@ -52,6 +59,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtAuthenticationFilter jwtFilter,
+                                                   InternalTokenFilter internalTokenFilter,
                                                    RestAuthenticationEntryPoint entryPoint,
                                                    RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         return http
@@ -67,7 +75,9 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/actuator/health/**"
                         ).permitAll()
+                        .requestMatchers("/internal/**").hasRole("INTERNAL")
                         .anyRequest().authenticated())
+                .addFilterBefore(internalTokenFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

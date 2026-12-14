@@ -9,4 +9,7 @@ public interface AuthServiceClient {
 
     @GetMapping("/internal/patients/{id}")
     AuthPatientResponse getPatient(@PathVariable("id") Long id);
+
+    @GetMapping("/internal/users/{userId}/contact")
+    AuthContactResponse getUserContact(@PathVariable("userId") Long userId);
 }

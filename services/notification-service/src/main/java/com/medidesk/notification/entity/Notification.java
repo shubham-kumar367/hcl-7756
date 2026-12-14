@@ -16,6 +16,9 @@ public class Notification {
     @Column(name = "event_id", unique = true, length = 40)
     private String eventId;
 
+    @Column(name = "invoice_id")
+    private Long invoiceId;
+
     @Column(name = "recipient_user_id", nullable = false)
     private Long recipientUserId;
 
@@ -24,6 +27,9 @@ public class Notification {
 
     @Column(nullable = false, length = 40)
     private String type;
+
+    @Column(name = "idempotency_key", unique = true, length = 80)
+    private String idempotencyKey;
 
     @Column(nullable = false, length = 150)
     private String subject;
@@ -61,6 +67,22 @@ public class Notification {
 
     public void setEventId(String eventId) {
         this.eventId = eventId;
+    }
+
+    public Long getInvoiceId() {
+        return invoiceId;
+    }
+
+    public void setInvoiceId(Long invoiceId) {
+        this.invoiceId = invoiceId;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
     }
 
     public Long getRecipientUserId() {

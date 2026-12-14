@@ -11,5 +11,6 @@ medidesk:
     token: test-internal-token
   services:
     auth-url: http://localhost:8081
+    billing-url: http://localhost:8083
   notification:
     mail-enabled: false

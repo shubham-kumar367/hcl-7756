@@ -10,6 +10,7 @@ import com.medidesk.billing.enums.InvoiceStatus;
 import com.medidesk.billing.enums.PaymentMethod;
 import com.medidesk.billing.exception.ConflictException;
 import com.medidesk.billing.exception.ResourceNotFoundException;
+import com.medidesk.billing.exception.TooManyRequestsException;
 import com.medidesk.billing.service.InvoiceService;
 import com.medidesk.common.security.JwtUtil;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -163,5 +165,36 @@ class InvoiceControllerTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void resendInvoiceEmail_asReceptionist_returns202() throws Exception {
+        String token = jwtUtil.generateToken(2L, "reception@medidesk.test", "RECEPTIONIST");
+
+        mockMvc.perform(post("/api/invoices/1/resend-email")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").value("Invoice email queued for delivery"));
+    }
+
+    @Test
+    void resendInvoiceEmail_asPatient_returns403() throws Exception {
+        String token = jwtUtil.generateToken(10L, "patient@medidesk.test", "PATIENT");
+
+        mockMvc.perform(post("/api/invoices/1/resend-email")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void resendInvoiceEmail_rateLimited_returns429() throws Exception {
+        String token = jwtUtil.generateToken(2L, "reception@medidesk.test", "RECEPTIONIST");
+        doThrow(new TooManyRequestsException("Please wait at least 30 seconds before resending this invoice email"))
+                .when(invoiceService).resendInvoiceEmail(eq(1L), any());
+
+        mockMvc.perform(post("/api/invoices/1/resend-email")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.status").value(429));
     }
 }

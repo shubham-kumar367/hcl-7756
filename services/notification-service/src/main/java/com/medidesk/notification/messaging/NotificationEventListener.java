@@ -3,6 +3,7 @@ package com.medidesk.notification.messaging;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medidesk.common.constants.Headers;
 import com.medidesk.common.event.AppointmentEvent;
+import com.medidesk.common.event.InvoiceCreatedEvent;
 import com.medidesk.common.event.InvoicePaidEvent;
 import com.medidesk.common.event.RabbitConstants;
 import com.medidesk.notification.config.RabbitConfig;
@@ -51,7 +52,10 @@ public class NotificationEventListener {
         }
         try {
             notificationRetryTemplate.execute(context -> {
-                if (RabbitConstants.INVOICE_PAID.equals(routingKey)) {
+                if (RabbitConstants.INVOICE_CREATED.equals(routingKey)) {
+                    InvoiceCreatedEvent event = objectMapper.readValue(payload, InvoiceCreatedEvent.class);
+                    notificationService.handleInvoiceCreatedEvent(event);
+                } else if (RabbitConstants.INVOICE_PAID.equals(routingKey)) {
                     InvoicePaidEvent event = objectMapper.readValue(payload, InvoicePaidEvent.class);
                     notificationService.handleInvoicePaidEvent(event);
                 } else {

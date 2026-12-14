@@ -12,12 +12,16 @@ import com.medidesk.billing.enums.InvoiceStatus;
 import com.medidesk.billing.exception.BusinessValidationException;
 import com.medidesk.billing.exception.ConflictException;
 import com.medidesk.billing.exception.ResourceNotFoundException;
+import com.medidesk.billing.exception.TooManyRequestsException;
+import com.medidesk.billing.messaging.InvoiceCreatedDomainEvent;
 import com.medidesk.billing.messaging.InvoicePaidDomainEvent;
 import com.medidesk.billing.repository.InvoiceRepository;
 import com.medidesk.billing.repository.PaymentRepository;
 import com.medidesk.billing.security.AuthenticatedUser;
 import com.medidesk.common.enums.Role;
+import com.medidesk.common.event.InvoiceCreatedEvent;
 import com.medidesk.common.event.InvoicePaidEvent;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -29,9 +33,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class InvoiceService {
@@ -46,6 +53,8 @@ public class InvoiceService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final BigDecimal receptionistMaxDiscountPercent;
+    private final long resendCooldownSeconds;
+    private final Map<Long, Instant> lastResendByInvoice = new ConcurrentHashMap<>();
 
     public InvoiceService(InvoiceRepository invoiceRepository,
                           PaymentRepository paymentRepository,
@@ -55,6 +64,20 @@ public class InvoiceService {
                           ApplicationEventPublisher eventPublisher,
                           Clock clock,
                           @Value("${medidesk.billing.receptionist-max-discount-percent:20.0}") BigDecimal receptionistMaxDiscountPercent) {
+        this(invoiceRepository, paymentRepository, invoiceCreationService, invoicePdfService,
+                authLookupGateway, eventPublisher, clock, receptionistMaxDiscountPercent, 30L);
+    }
+
+    @Autowired
+    public InvoiceService(InvoiceRepository invoiceRepository,
+                          PaymentRepository paymentRepository,
+                          InvoiceCreationService invoiceCreationService,
+                          InvoicePdfService invoicePdfService,
+                          AuthLookupGateway authLookupGateway,
+                          ApplicationEventPublisher eventPublisher,
+                          Clock clock,
+                          @Value("${medidesk.billing.receptionist-max-discount-percent:20.0}") BigDecimal receptionistMaxDiscountPercent,
+                          @Value("${medidesk.billing.resend-cooldown-seconds:30}") long resendCooldownSeconds) {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.invoiceCreationService = invoiceCreationService;
@@ -63,6 +86,7 @@ public class InvoiceService {
         this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.receptionistMaxDiscountPercent = receptionistMaxDiscountPercent;
+        this.resendCooldownSeconds = resendCooldownSeconds;
     }
 
     @Transactional(readOnly = true)
@@ -99,6 +123,64 @@ public class InvoiceService {
         enforceReadAccess(invoice, actor);
         List<Payment> payments = paymentRepository.findByInvoiceIdOrderByPaidAtAscIdAsc(id);
         return new InvoicePdfFile(invoice.getInvoiceNo(), invoicePdfService.generatePdf(invoice, payments));
+    }
+
+    @Transactional(readOnly = true)
+    public InvoicePdfFile generateInvoicePdfInternal(Long id) {
+        Invoice invoice = findInvoiceOrThrow(id);
+        List<Payment> payments = paymentRepository.findByInvoiceIdOrderByPaidAtAscIdAsc(id);
+        return new InvoicePdfFile(invoice.getInvoiceNo(), invoicePdfService.generatePdf(invoice, payments));
+    }
+
+    @Transactional
+    public void resendInvoiceEmail(Long id, AuthenticatedUser actor) {
+        if (actor.role() != Role.RECEPTIONIST && actor.role() != Role.ADMIN) {
+            throw new AccessDeniedException("Only receptionists or admins can resend invoice emails");
+        }
+
+        Invoice invoice = findInvoiceOrThrow(id);
+        if (invoice.getStatus() != InvoiceStatus.PENDING && invoice.getStatus() != InvoiceStatus.PAID) {
+            throw new ConflictException("Only PENDING or PAID invoices can be emailed");
+        }
+
+        Instant now = clock.instant();
+        lastResendByInvoice.compute(id, (key, previous) -> {
+            if (previous != null && resendCooldownSeconds > 0
+                    && now.isBefore(previous.plusSeconds(resendCooldownSeconds))) {
+                throw new TooManyRequestsException(
+                        "Please wait at least " + resendCooldownSeconds + " seconds before resending this invoice email");
+            }
+            return now;
+        });
+
+        String eventId = UUID.randomUUID().toString();
+        LocalDateTime occurredAt = LocalDateTime.now(clock);
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            eventPublisher.publishEvent(new InvoicePaidDomainEvent(new InvoicePaidEvent(
+                    eventId,
+                    occurredAt,
+                    invoice.getId(),
+                    invoice.getInvoiceNo(),
+                    invoice.getAppointmentId(),
+                    invoice.getPatientId(),
+                    invoice.getDoctorId(),
+                    invoice.getTotalAmount(),
+                    true
+            )));
+        } else {
+            eventPublisher.publishEvent(new InvoiceCreatedDomainEvent(new InvoiceCreatedEvent(
+                    eventId,
+                    occurredAt,
+                    invoice.getId(),
+                    invoice.getInvoiceNo(),
+                    invoice.getAppointmentId(),
+                    invoice.getPatientId(),
+                    invoice.getDoctorId(),
+                    invoice.getTotalAmount(),
+                    invoice.getPatientName(),
+                    true
+            )));
+        }
     }
 
     @Transactional

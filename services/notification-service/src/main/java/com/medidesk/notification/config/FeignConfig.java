@@ -1,7 +1,9 @@
 package com.medidesk.notification.config;
 
 import com.medidesk.common.constants.Headers;
+import com.medidesk.notification.exception.ResourceNotFoundException;
 import feign.RequestInterceptor;
+import feign.codec.ErrorDecoder;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.openfeign.EnableFeignClients;
@@ -20,6 +22,17 @@ public class FeignConfig {
             if (correlationId != null && !correlationId.isBlank()) {
                 template.header(Headers.CORRELATION_ID_HEADER, correlationId);
             }
+        };
+    }
+
+    @Bean
+    public ErrorDecoder feignErrorDecoder() {
+        ErrorDecoder defaultDecoder = new ErrorDecoder.Default();
+        return (methodKey, response) -> {
+            if (response.status() == 404) {
+                return new ResourceNotFoundException("Requested internal resource was not found");
+            }
+            return defaultDecoder.decode(methodKey, response);
         };
     }
 }

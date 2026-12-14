@@ -46,8 +46,11 @@ medidesk:
     token: ${INTERNAL_SERVICE_TOKEN:medidesk-internal-service-token-change-in-prod}
   services:
     auth-url: ${AUTH_SERVICE_URL:http://localhost:8081}
+    billing-url: ${BILLING_SERVICE_URL:http://localhost:8083}
   notification:
     mail-enabled: ${MAIL_ENABLED:false}
+    invoice-created-email-enabled: ${INVOICE_CREATED_EMAIL_ENABLED:true}
+    invoice-paid-email-enabled: ${INVOICE_PAID_EMAIL_ENABLED:true}
     from-address: ${MAIL_FROM:no-reply@medidesk.local}
     retry:
       max-attempts: 3
@@ -57,17 +60,35 @@ medidesk:
 
 resilience4j:
   circuitbreaker:
+    circuit-breaker-aspect-order: 2147483644
     instances:
       authService:
         sliding-window-size: 10
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
         wait-duration-in-open-state: 15s
+        ignore-exceptions:
+          - com.medidesk.notification.exception.ResourceNotFoundException
+      billingService:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        ignore-exceptions:
+          - com.medidesk.notification.exception.ResourceNotFoundException
   retry:
+    retry-aspect-order: 2147483645
     instances:
       authService:
         max-attempts: 2
         wait-duration: 200ms
+        ignore-exceptions:
+          - com.medidesk.notification.exception.ResourceNotFoundException
+      billingService:
+        max-attempts: 2
+        wait-duration: 200ms
+        ignore-exceptions:
+          - com.medidesk.notification.exception.ResourceNotFoundException
 
 management:
   health:

@@ -34,6 +34,14 @@ services:
       retries: 15
       start_period: 150s
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: medidesk-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAIL_PORT:-1025}:1025"
+      - "8025:8025"
+
   auth-service:
     build:
       context: ..
@@ -152,6 +160,10 @@ services:
         condition: service_healthy
       auth-service:
         condition: service_healthy
+      billing-service:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
       DB_HOST: mysql
@@ -166,12 +178,15 @@ services:
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-medidesk-internal-service-token-change-in-prod}
       AUTH_SERVICE_URL: http://auth-service:8081
-      MAIL_ENABLED: ${MAIL_ENABLED:-false}
-      MAIL_HOST: ${MAIL_HOST:-localhost}
-      MAIL_PORT: ${MAIL_PORT:-1025}
+      BILLING_SERVICE_URL: http://billing-service:8083
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: 1025
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@medidesk.local}
+      INVOICE_CREATED_EMAIL_ENABLED: ${INVOICE_CREATED_EMAIL_ENABLED:-true}
+      INVOICE_PAID_EMAIL_ENABLED: ${INVOICE_PAID_EMAIL_ENABLED:-true}
     ports:
       - "8084:8084"
     healthcheck:

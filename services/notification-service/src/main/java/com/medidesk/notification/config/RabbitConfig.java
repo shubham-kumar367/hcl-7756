@@ -59,6 +59,11 @@ public class RabbitConfig {
     }
 
     @Bean
+    public Binding invoiceCreatedBinding(Queue notificationEventsQueue, TopicExchange medideskEventsExchange) {
+        return BindingBuilder.bind(notificationEventsQueue).to(medideskEventsExchange).with(RabbitConstants.INVOICE_CREATED);
+    }
+
+    @Bean
     public Binding invoicePaidBinding(Queue notificationEventsQueue, TopicExchange medideskEventsExchange) {
         return BindingBuilder.bind(notificationEventsQueue).to(medideskEventsExchange).with(RabbitConstants.INVOICE_PAID);
     }

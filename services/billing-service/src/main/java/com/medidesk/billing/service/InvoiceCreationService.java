@@ -3,13 +3,16 @@ package com.medidesk.billing.service;
 import com.medidesk.billing.entity.Invoice;
 import com.medidesk.billing.entity.ProcessedEvent;
 import com.medidesk.billing.enums.InvoiceStatus;
+import com.medidesk.billing.messaging.InvoiceCreatedDomainEvent;
 import com.medidesk.billing.repository.InvoiceRepository;
 import com.medidesk.billing.repository.ProcessedEventRepository;
 import com.medidesk.billing.util.InvoiceNumberGenerator;
 import com.medidesk.common.event.AppointmentEvent;
+import com.medidesk.common.event.InvoiceCreatedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +21,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class InvoiceCreationService {
@@ -27,15 +32,18 @@ public class InvoiceCreationService {
 
     private final InvoiceRepository invoiceRepository;
     private final ProcessedEventRepository processedEventRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final BigDecimal taxPercentage;
 
     public InvoiceCreationService(InvoiceRepository invoiceRepository,
                                   ProcessedEventRepository processedEventRepository,
+                                  ApplicationEventPublisher eventPublisher,
                                   Clock clock,
                                   @Value("${medidesk.billing.tax-percentage:5.0}") BigDecimal taxPercentage) {
         this.invoiceRepository = invoiceRepository;
         this.processedEventRepository = processedEventRepository;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.taxPercentage = taxPercentage;
     }
@@ -86,10 +94,21 @@ public class InvoiceCreationService {
         invoice.setStatus(InvoiceStatus.PENDING);
 
         try {
-            invoiceRepository.saveAndFlush(invoice);
+            Invoice saved = invoiceRepository.saveAndFlush(invoice);
             processedEventRepository.saveAndFlush(new ProcessedEvent(event.eventId()));
+            eventPublisher.publishEvent(new InvoiceCreatedDomainEvent(new InvoiceCreatedEvent(
+                    UUID.randomUUID().toString(),
+                    LocalDateTime.now(clock),
+                    saved.getId(),
+                    saved.getInvoiceNo(),
+                    saved.getAppointmentId(),
+                    saved.getPatientId(),
+                    saved.getDoctorId(),
+                    saved.getTotalAmount(),
+                    saved.getPatientName()
+            )));
             log.info("Created invoice {} for appointmentId={} total={}",
-                    invoice.getInvoiceNo(), event.appointmentId(), total);
+                    saved.getInvoiceNo(), event.appointmentId(), total);
         } catch (DataIntegrityViolationException ex) {
             if (processedEventRepository.existsById(event.eventId())
                     || invoiceRepository.findByAppointmentId(event.appointmentId()).isPresent()) {
