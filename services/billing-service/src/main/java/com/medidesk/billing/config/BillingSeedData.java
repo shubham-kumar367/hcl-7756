@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
  * Seeds one sample PAID invoice matching the seeded completed appointment so dashboards have initial data.
@@ -44,6 +45,11 @@ public class BillingSeedData implements CommandLineRunner {
         invoice.setAppointmentId(1L);
         invoice.setPatientId(1L);
         invoice.setDoctorId(1L);
+        invoice.setPatientName("Rohan Verma");
+        invoice.setDoctorName("Dr. Vikram Sharma");
+        invoice.setSpecialization("General Medicine");
+        invoice.setAppointmentNo("APT-SEED-0001");
+        invoice.setSlotStart(LocalDate.now().atTime(9, 0));
         invoice.setConsultationFee(new BigDecimal("500.00"));
         invoice.setDiscountAmount(new BigDecimal("0.00"));
         invoice.setTaxAmount(new BigDecimal("25.00"));

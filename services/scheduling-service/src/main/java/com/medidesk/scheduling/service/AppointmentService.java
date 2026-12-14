@@ -259,6 +259,22 @@ public class AppointmentService {
     }
 
     private void publishDomainEvent(String routingKey, Appointment appointment) {
+        String patientName = null;
+        String doctorName = null;
+        String specialization = null;
+
+        if (RabbitConstants.APPOINTMENT_COMPLETED.equals(routingKey)) {
+            AuthPatientResponse patient = authDoctorGateway.getPatient(appointment.getPatientId());
+            AuthDoctorResponse doctor = authDoctorGateway.getDoctor(appointment.getDoctorId());
+            if (patient != null) {
+                patientName = patient.fullName();
+            }
+            if (doctor != null) {
+                doctorName = doctor.fullName();
+                specialization = doctor.specialization();
+            }
+        }
+
         AppointmentEvent payload = new AppointmentEvent(
                 UUID.randomUUID().toString(),
                 LocalDateTime.now(clock),
@@ -268,7 +284,10 @@ public class AppointmentService {
                 appointment.getPatientId(),
                 appointment.getDoctorId(),
                 appointment.getSlotStart(),
-                appointment.getFeeSnapshot()
+                appointment.getFeeSnapshot(),
+                patientName,
+                doctorName,
+                specialization
         );
         eventPublisher.publishEvent(new AppointmentDomainEvent(routingKey, payload));
     }

@@ -56,7 +56,10 @@ class InvoiceCreationServiceTest {
                 10L,
                 1L,
                 LocalDateTime.of(2026, 12, 11, 10, 0),
-                new BigDecimal("500.00")
+                new BigDecimal("500.00"),
+                "Rohan Verma",
+                "Dr. Vikram Sharma",
+                "General Medicine"
         );
 
         when(processedEventRepository.existsById("evt-100")).thenReturn(false);
@@ -70,6 +73,11 @@ class InvoiceCreationServiceTest {
         Invoice saved = invoiceCaptor.getValue();
 
         assertEquals(42L, saved.getAppointmentId());
+        assertEquals("Rohan Verma", saved.getPatientName());
+        assertEquals("Dr. Vikram Sharma", saved.getDoctorName());
+        assertEquals("General Medicine", saved.getSpecialization());
+        assertEquals("APT-261210-ABC123", saved.getAppointmentNo());
+        assertEquals(LocalDateTime.of(2026, 12, 11, 10, 0), saved.getSlotStart());
         assertEquals(new BigDecimal("500.00"), saved.getConsultationFee());
         assertEquals(new BigDecimal("0.00"), saved.getDiscountAmount());
         assertEquals(new BigDecimal("25.00"), saved.getTaxAmount());

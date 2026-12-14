@@ -256,6 +256,8 @@ class AppointmentServiceTest {
     void completeAppointment_publishesCompletedDomainEvent() {
         Appointment appt = sampleAppointment(AppointmentStatus.CHECKED_IN, LocalDateTime.of(2026, 12, 10, 8, 0));
         when(appointmentRepository.findById(1L)).thenReturn(Optional.of(appt));
+        when(authDoctorGateway.getPatient(20L)).thenReturn(activePatient);
+        when(authDoctorGateway.getDoctor(1L)).thenReturn(activeDoctor);
         when(appointmentRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
 
         AuthenticatedUser admin = new AuthenticatedUser(1L, "admin@medidesk.test", Role.ADMIN);
@@ -267,6 +269,11 @@ class AppointmentServiceTest {
         verify(eventPublisher).publishEvent(argThat((Object e) ->
                 e instanceof com.medidesk.scheduling.messaging.AppointmentDomainEvent de
                         && com.medidesk.common.event.RabbitConstants.APPOINTMENT_COMPLETED.equals(de.routingKey())
+                        && "Rohan Verma".equals(de.payload().patientName())
+                        && "Dr. Sharma".equals(de.payload().doctorName())
+                        && "General Medicine".equals(de.payload().specialization())
+                        && "APT-261210-TEST01".equals(de.payload().appointmentNo())
+                        && appt.getSlotStart().equals(de.payload().slotStart())
         ));
     }
 

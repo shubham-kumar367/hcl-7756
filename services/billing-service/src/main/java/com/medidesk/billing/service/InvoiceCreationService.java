@@ -74,6 +74,11 @@ public class InvoiceCreationService {
         invoice.setAppointmentId(event.appointmentId());
         invoice.setPatientId(event.patientId());
         invoice.setDoctorId(event.doctorId());
+        invoice.setPatientName(truncateToNull(event.patientName(), 100));
+        invoice.setDoctorName(truncateToNull(event.doctorName(), 100));
+        invoice.setSpecialization(truncateToNull(event.specialization(), 80));
+        invoice.setAppointmentNo(truncateToNull(event.appointmentNo(), 24));
+        invoice.setSlotStart(event.slotStart());
         invoice.setConsultationFee(fee);
         invoice.setDiscountAmount(discount);
         invoice.setTaxAmount(tax);
@@ -100,5 +105,16 @@ public class InvoiceCreationService {
         BigDecimal taxable = fee.subtract(discount).max(BigDecimal.ZERO);
         return taxable.multiply(taxPercentage)
                 .divide(HUNDRED, 2, RoundingMode.HALF_UP);
+    }
+
+    private String truncateToNull(String value, int maxLen) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
     }
 }

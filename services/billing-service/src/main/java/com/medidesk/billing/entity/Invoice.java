@@ -26,6 +26,21 @@ public class Invoice {
     @Column(name = "doctor_id", nullable = false)
     private Long doctorId;
 
+    @Column(name = "patient_name", length = 100)
+    private String patientName;
+
+    @Column(name = "doctor_name", length = 100)
+    private String doctorName;
+
+    @Column(name = "specialization", length = 80)
+    private String specialization;
+
+    @Column(name = "appointment_no", length = 24)
+    private String appointmentNo;
+
+    @Column(name = "slot_start")
+    private LocalDateTime slotStart;
+
     @Column(name = "consultation_fee", nullable = false, precision = 10, scale = 2)
     private BigDecimal consultationFee;
 
@@ -98,6 +113,46 @@ public class Invoice {
 
     public void setDoctorId(Long doctorId) {
         this.doctorId = doctorId;
+    }
+
+    public String getPatientName() {
+        return patientName;
+    }
+
+    public void setPatientName(String patientName) {
+        this.patientName = patientName;
+    }
+
+    public String getDoctorName() {
+        return doctorName;
+    }
+
+    public void setDoctorName(String doctorName) {
+        this.doctorName = doctorName;
+    }
+
+    public String getSpecialization() {
+        return specialization;
+    }
+
+    public void setSpecialization(String specialization) {
+        this.specialization = specialization;
+    }
+
+    public String getAppointmentNo() {
+        return appointmentNo;
+    }
+
+    public void setAppointmentNo(String appointmentNo) {
+        this.appointmentNo = appointmentNo;
+    }
+
+    public LocalDateTime getSlotStart() {
+        return slotStart;
+    }
+
+    public void setSlotStart(LocalDateTime slotStart) {
+        this.slotStart = slotStart;
     }
 
     public BigDecimal getConsultationFee() {

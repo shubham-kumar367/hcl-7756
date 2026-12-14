@@ -98,6 +98,8 @@ class InvoiceControllerTest {
         String token = jwtUtil.generateToken(2L, "reception@medidesk.test", "RECEPTIONIST");
         InvoiceResponse resp = new InvoiceResponse(
                 1L, "INV-261210-ABC123", 42L, 20L, 1L,
+                "Rohan Verma", "Dr. Vikram Sharma", "General Medicine", "APT-261210-ABC123",
+                LocalDateTime.of(2026, 12, 10, 9, 0),
                 new BigDecimal("500.00"), new BigDecimal("0.00"), new BigDecimal("25.00"),
                 new BigDecimal("525.00"), InvoiceStatus.PAID, null, LocalDateTime.now(), 1, List.of()
         );
