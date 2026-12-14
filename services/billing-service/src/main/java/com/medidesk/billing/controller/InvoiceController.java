@@ -2,16 +2,23 @@ package com.medidesk.billing.controller;
 
 import com.medidesk.billing.dto.request.ApplyDiscountRequest;
 import com.medidesk.billing.dto.request.RecordPaymentRequest;
+import com.medidesk.billing.dto.response.InvoicePdfFile;
 import com.medidesk.billing.dto.response.InvoiceResponse;
 import com.medidesk.billing.enums.InvoiceStatus;
 import com.medidesk.billing.security.AuthenticatedUser;
 import com.medidesk.billing.service.InvoiceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,6 +47,30 @@ public class InvoiceController {
             @PathVariable Long id,
             @AuthenticationPrincipal AuthenticatedUser actor) {
         return ResponseEntity.ok(invoiceService.getInvoice(id, actor));
+    }
+
+    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @Operation(
+            summary = "Download invoice as PDF",
+            description = "Generates an A4 PDF copy of the invoice with patient/doctor snapshot and payment status."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "PDF generated"),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT"),
+            @ApiResponse(responseCode = "403", description = "Access denied for this invoice"),
+            @ApiResponse(responseCode = "404", description = "Invoice not found")
+    })
+    public ResponseEntity<byte[]> downloadInvoicePdf(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        InvoicePdfFile pdf = invoiceService.generateInvoicePdf(id, actor);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename("invoice-" + pdf.invoiceNo() + ".pdf")
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(pdf.content());
     }
 
     @PatchMapping("/{id}/discount")

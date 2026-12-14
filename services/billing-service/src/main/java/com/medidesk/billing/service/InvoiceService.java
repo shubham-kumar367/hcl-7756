@@ -3,6 +3,7 @@ package com.medidesk.billing.service;
 import com.medidesk.billing.client.AuthLookupGateway;
 import com.medidesk.billing.dto.request.ApplyDiscountRequest;
 import com.medidesk.billing.dto.request.RecordPaymentRequest;
+import com.medidesk.billing.dto.response.InvoicePdfFile;
 import com.medidesk.billing.dto.response.InvoiceResponse;
 import com.medidesk.billing.dto.response.PaymentResponse;
 import com.medidesk.billing.entity.Invoice;
@@ -40,6 +41,7 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
     private final InvoiceCreationService invoiceCreationService;
+    private final InvoicePdfService invoicePdfService;
     private final AuthLookupGateway authLookupGateway;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
@@ -48,6 +50,7 @@ public class InvoiceService {
     public InvoiceService(InvoiceRepository invoiceRepository,
                           PaymentRepository paymentRepository,
                           InvoiceCreationService invoiceCreationService,
+                          InvoicePdfService invoicePdfService,
                           AuthLookupGateway authLookupGateway,
                           ApplicationEventPublisher eventPublisher,
                           Clock clock,
@@ -55,6 +58,7 @@ public class InvoiceService {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.invoiceCreationService = invoiceCreationService;
+        this.invoicePdfService = invoicePdfService;
         this.authLookupGateway = authLookupGateway;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
@@ -87,6 +91,14 @@ public class InvoiceService {
                 .map(this::toPaymentResponse)
                 .toList();
         return toResponse(invoice, payments);
+    }
+
+    @Transactional(readOnly = true)
+    public InvoicePdfFile generateInvoicePdf(Long id, AuthenticatedUser actor) {
+        Invoice invoice = findInvoiceOrThrow(id);
+        enforceReadAccess(invoice, actor);
+        List<Payment> payments = paymentRepository.findByInvoiceIdOrderByPaidAtAscIdAsc(id);
+        return new InvoicePdfFile(invoice.getInvoiceNo(), invoicePdfService.generatePdf(invoice, payments));
     }
 
     @Transactional

@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medidesk.billing.config.SecurityConfig;
 import com.medidesk.billing.dto.request.ApplyDiscountRequest;
 import com.medidesk.billing.dto.request.RecordPaymentRequest;
+import com.medidesk.billing.dto.response.InvoicePdfFile;
 import com.medidesk.billing.dto.response.InvoiceResponse;
 import com.medidesk.billing.enums.InvoiceStatus;
 import com.medidesk.billing.enums.PaymentMethod;
 import com.medidesk.billing.exception.ConflictException;
+import com.medidesk.billing.exception.ResourceNotFoundException;
 import com.medidesk.billing.service.InvoiceService;
 import com.medidesk.common.security.JwtUtil;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,12 +26,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(InvoiceController.class)
 @Import(SecurityConfig.class)
@@ -113,5 +116,52 @@ class InvoiceControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.totalAmount").value(525.00));
+    }
+
+    @Test
+    void downloadInvoicePdf_authorized_returns200PdfAttachment() throws Exception {
+        String token = jwtUtil.generateToken(10L, "patient@medidesk.test", "PATIENT");
+        byte[] samplePdf = "%PDF-1.4\n1 0 obj\n".getBytes();
+        when(invoiceService.generateInvoicePdf(eq(1L), any()))
+                .thenReturn(new InvoicePdfFile("INV-261210-ABC123", samplePdf));
+
+        mockMvc.perform(get("/api/invoices/1/pdf")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        containsString("attachment; filename=\"invoice-INV-261210-ABC123.pdf\"")))
+                .andExpect(content().bytes(samplePdf));
+    }
+
+    @Test
+    void downloadInvoicePdf_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/invoices/1/pdf"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void downloadInvoicePdf_anotherPatient_returns403() throws Exception {
+        String token = jwtUtil.generateToken(99L, "other@medidesk.test", "PATIENT");
+        when(invoiceService.generateInvoicePdf(eq(1L), any()))
+                .thenThrow(new AccessDeniedException("Patients can only view their own invoices"));
+
+        mockMvc.perform(get("/api/invoices/1/pdf")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void downloadInvoicePdf_unknownId_returns404() throws Exception {
+        String token = jwtUtil.generateToken(1L, "admin@medidesk.test", "ADMIN");
+        when(invoiceService.generateInvoicePdf(eq(999L), any()))
+                .thenThrow(new ResourceNotFoundException("Invoice not found with id: 999"));
+
+        mockMvc.perform(get("/api/invoices/999/pdf")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 }

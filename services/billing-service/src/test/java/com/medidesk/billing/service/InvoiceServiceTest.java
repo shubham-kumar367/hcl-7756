@@ -4,6 +4,7 @@ import com.medidesk.billing.client.AuthLookupGateway;
 import com.medidesk.billing.client.AuthPatientResponse;
 import com.medidesk.billing.dto.request.ApplyDiscountRequest;
 import com.medidesk.billing.dto.request.RecordPaymentRequest;
+import com.medidesk.billing.dto.response.InvoicePdfFile;
 import com.medidesk.billing.dto.response.InvoiceResponse;
 import com.medidesk.billing.entity.Invoice;
 import com.medidesk.billing.entity.Payment;
@@ -69,6 +70,7 @@ class InvoiceServiceTest {
                 invoiceRepository,
                 paymentRepository,
                 creationService,
+                new InvoicePdfService(),
                 authLookupGateway,
                 eventPublisher,
                 clock,
@@ -169,6 +171,20 @@ class InvoiceServiceTest {
         when(authLookupGateway.getPatientByUserId(10L)).thenReturn(new AuthPatientResponse(20L, 10L, "Rohan", true));
 
         assertThrows(AccessDeniedException.class, () -> invoiceService.getInvoice(1L, patient));
+    }
+
+    @Test
+    void generateInvoicePdf_ownerPatient_returnsPdfBytes() {
+        Invoice invoice = samplePendingInvoice();
+        when(invoiceRepository.findById(1L)).thenReturn(Optional.of(invoice));
+        when(authLookupGateway.getPatientByUserId(10L)).thenReturn(new AuthPatientResponse(20L, 10L, "Rohan", true));
+        when(paymentRepository.findByInvoiceIdOrderByPaidAtAscIdAsc(1L)).thenReturn(List.of());
+
+        InvoicePdfFile file = invoiceService.generateInvoicePdf(1L, patient);
+
+        assertEquals("INV-261210-TEST01", file.invoiceNo());
+        assertTrue(file.content().length > 500);
+        assertEquals("%PDF", new String(file.content(), 0, 4));
     }
 
     private Invoice samplePendingInvoice() {

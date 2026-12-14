@@ -207,6 +207,10 @@ public class Invoice {
         return issuedAt;
     }
 
+    public void setIssuedAt(LocalDateTime issuedAt) {
+        this.issuedAt = issuedAt;
+    }
+
     public Integer getVersion() {
         return version;
     }
