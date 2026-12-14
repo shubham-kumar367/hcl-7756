@@ -1,7 +1,7 @@
 <!-- SECTION 10 -->
 <h1 class="sec-title page-break">10. Database Design &amp; Real Migrations</h1>
 
-<p>MediDesk runs one MySQL 8.0 server (`:3307` on host) hosting four completely separate databases initialized by <code>docker/mysql-init/01-init.sql</code>. Flyway creates and evolves every table cleanly on startup (<code>ddl-auto: validate</code>).</p>
+<p>MediDesk runs one MySQL 8.0 server (<code>:3307</code> on host) hosting four completely separate databases initialized by <code>docker/mysql-init/01-init.sql</code>. Flyway creates and evolves every table cleanly on startup (<code>ddl-auto: validate</code>).</p>
 
 <div class="diagram-block">
   <div class="diagram-title">Diagram 9 — Database-per-Service ER Diagram (Exact Flyway Schemas)</div>
@@ -18,26 +18,26 @@
     <tr><th style="width:16%;">Database</th><th style="width:24%;">Table (Migration)</th><th style="width:60%;">What It Stores &amp; Key Constraint</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>auth_db</code></td><td><code>users</code> (V1 + V2)</td><td>Login accounts (`email UNIQUE`, BCrypt `password_hash`, `role` ENUM, `active`). V2 updated seeded admin name to Shubham Kumar without altering applied V1 checksum.</td></tr>
-    <tr><td><code>auth_db</code></td><td><code>patients</code> (V1)</td><td>1-to-1 patient profile (`user_id UNIQUE FK`, `date_of_birth`, `gender`, `emergency_contact`).</td></tr>
-    <tr><td><code>auth_db</code></td><td><code>doctors</code> (V1)</td><td>1-to-1 doctor profile (`user_id UNIQUE FK`, `specialization` indexed, `consultation_fee DECIMAL(10,2)`, `active`).</td></tr>
-    <tr><td><code>scheduling_db</code></td><td><code>doctor_availability</code> (V1)</td><td>Weekly working windows per doctor (`day_of_week` 1–7, `start_time`, `end_time`, `slot_minutes` 5–120).</td></tr>
-    <tr><td><code>scheduling_db</code></td><td><code>doctor_leaves</code> (V1)</td><td>Specific leave dates (`UNIQUE(doctor_id, leave_date)`) excluded from slot generation.</td></tr>
-    <tr><td><code>scheduling_db</code></td><td><code>appointments</code> (V1)</td><td>Bookings with `appointment_no UNIQUE`, `fee_snapshot`, `version` (`@Version`), and stored generated column `slot_lock` + `UNIQUE uq_active_slot`.</td></tr>
-    <tr><td><code>scheduling_db</code></td><td><code>appointment_status_history</code> (V1)</td><td>Immutable audit trail of every status change (`old_status`, `new_status`, `changed_by`, `note`, `changed_at`).</td></tr>
-    <tr><td><code>billing_db</code></td><td><code>invoices</code> (V1 + V2)</td><td>One bill per visit (`appointment_id UNIQUE`), `BigDecimal`-backed `DECIMAL(10,2)` amounts, `version`, plus V2 snapshots (`patient_name`, `doctor_name`, `specialization`, `appointment_no`, `slot_start`).</td></tr>
-    <tr><td><code>billing_db</code></td><td><code>payments</code> (V1)</td><td>Payment receipt rows (`invoice_id FK`, `amount > 0`, `method` CASH/CARD/UPI, `transaction_ref`, `received_by`).</td></tr>
-    <tr><td><code>billing_db</code></td><td><code>processed_events</code> (V1)</td><td>Stores handled RabbitMQ `event_id` PKs so duplicate `appointment.completed` events are ignored safely.</td></tr>
-    <tr><td><code>notification_db</code></td><td><code>notifications</code> (V1 + V2)</td><td>Audit log of emails (`event_id UNIQUE`, `status` PENDING/SENT/FAILED, `error_message`). V2 added `invoice_id` and `idempotency_key UNIQUE`.</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>users</code> (V1 + V2)</td><td>Login accounts (<code>email UNIQUE</code>, BCrypt <code>password_hash</code>, <code>role</code> ENUM, <code>active</code>). V2 updated seeded admin name to Shubham Kumar without altering applied V1 checksum.</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>patients</code> (V1)</td><td>1-to-1 patient profile (<code>user_id UNIQUE FK</code>, <code>date_of_birth</code>, <code>gender</code>, <code>emergency_contact</code>).</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>doctors</code> (V1)</td><td>1-to-1 doctor profile (<code>user_id UNIQUE FK</code>, <code>specialization</code> indexed, <code>consultation_fee DECIMAL(10,2)</code>, <code>active</code>).</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>doctor_availability</code> (V1)</td><td>Weekly working windows per doctor (<code>day_of_week</code> 1–7, <code>start_time</code>, <code>end_time</code>, <code>slot_minutes</code> 5–120).</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>doctor_leaves</code> (V1)</td><td>Specific leave dates (<code>UNIQUE(doctor_id, leave_date)</code>) excluded from slot generation.</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>appointments</code> (V1)</td><td>Bookings with <code>appointment_no UNIQUE</code>, <code>fee_snapshot</code>, <code>version</code> (<code>@Version</code>), and stored generated column <code>slot_lock</code> + <code>UNIQUE uq_active_slot</code>.</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>appointment_status_history</code> (V1)</td><td>Immutable audit trail of every status change (<code>old_status</code>, <code>new_status</code>, <code>changed_by</code>, <code>note</code>, <code>changed_at</code>).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>invoices</code> (V1 + V2)</td><td>One bill per visit (<code>appointment_id UNIQUE</code>), <code>BigDecimal</code>-backed <code>DECIMAL(10,2)</code> amounts, <code>version</code>, plus V2 snapshots (<code>patient_name</code>, <code>doctor_name</code>, <code>specialization</code>, <code>appointment_no</code>, <code>slot_start</code>).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>payments</code> (V1)</td><td>Payment receipt rows (<code>invoice_id FK</code>, <code>amount > 0</code>, <code>method</code> CASH/CARD/UPI, <code>transaction_ref</code>, <code>received_by</code>).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>processed_events</code> (V1)</td><td>Stores handled RabbitMQ <code>event_id</code> PKs so duplicate <code>appointment.completed</code> events are ignored safely.</td></tr>
+    <tr><td><code>notification_db</code></td><td><code>notifications</code> (V1 + V2)</td><td>Audit log of emails (<code>event_id UNIQUE</code>, <code>status</code> PENDING/SENT/FAILED, <code>error_message</code>). V2 added <code>invoice_id</code> and <code>idempotency_key UNIQUE</code>.</td></tr>
   </tbody>
 </table>
 
 <h2>Four Crucial Database Rules</h2>
 <ul>
-  <li><strong>No Cross-Service Foreign Keys:</strong> MySQL cannot enforce foreign keys across independent schemas (`scheduling_db` cannot FK into `auth_db`). Each service stays deployable on its own; validity is checked via Feign API calls before inserting.</li>
-  <li><strong>Why <code>slot_lock</code> Uses a Generated Column:</strong> MySQL lacks PostgreSQL-style partial unique indexes (`WHERE status != 'CANCELLED'`). Storing <code>CASE WHEN status = 'CANCELLED' THEN NULL ELSE CONCAT(doctor_id, '_', ...) END</code> lets multiple cancelled bookings share the same time because SQL allows unlimited <code>NULL</code> values in a <code>UNIQUE</code> index!</li>
-  <li><strong>Why Snapshots (`fee_snapshot` &amp; Billing V2 Columns):</strong> If Dr. Sharma raises his fee from `500` to `700` next month, historical visits and PDFs must keep showing `INR 500.00` and his name without needing Auth to be online when generating a PDF.</li>
-  <li><strong>Optimistic Locking (`@Version`):</strong> Both <code>Appointment</code> and <code>Invoice</code> have an integer <code>version</code> column. If two receptionists edit the same appointment simultaneously, the second save throws <code>ObjectOptimisticLockingFailureException</code>, mapped by <code>GlobalExceptionHandler</code> to HTTP <code>409 Conflict</code>.</li>
+  <li><strong>No Cross-Service Foreign Keys:</strong> MySQL cannot enforce foreign keys across independent schemas (<code>scheduling_db</code> cannot FK into <code>auth_db</code>). Each service stays deployable on its own; validity is checked via Feign API calls before inserting.</li>
+  <li><strong>Why <code>slot_lock</code> Uses a Generated Column:</strong> MySQL lacks PostgreSQL-style partial unique indexes (<code>WHERE status != 'CANCELLED'</code>). Storing <code>CASE WHEN status = 'CANCELLED' THEN NULL ELSE CONCAT(doctor_id, '_', ...) END</code> lets multiple cancelled bookings share the same time because SQL allows unlimited <code>NULL</code> values in a <code>UNIQUE</code> index!</li>
+  <li><strong>Why Snapshots (<code>fee_snapshot</code> &amp; Billing V2 Columns):</strong> If Dr. Sharma raises his fee from <code>500</code> to <code>700</code> next month, historical visits and PDFs must keep showing <code>INR 500.00</code> and his name without needing Auth to be online when generating a PDF.</li>
+  <li><strong>Optimistic Locking (<code>@Version</code>):</strong> Both <code>Appointment</code> and <code>Invoice</code> have an integer <code>version</code> column. If two receptionists edit the same appointment simultaneously, the second save throws <code>ObjectOptimisticLockingFailureException</code>, mapped by <code>GlobalExceptionHandler</code> to HTTP <code>409 Conflict</code>.</li>
 </ul>
 
 <div class="remember-box">
@@ -63,7 +63,7 @@
 <div class="concept-card">
   <h3>3. JWT &amp; Spring Security + 4. Role Checks vs. Object-Level Checks</h3>
   <p><strong>What it is (Analogy):</strong> A JWT is a tamper-proof hospital wristband stamped with your ID and role. Role checks ask <em>"Are you a Doctor?"</em>; object-level checks ask <em>"Is this YOUR patient's appointment?"</em></p>
-  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Gateway's <code>JwtAuthFilter</code> verifies signature/expiry first, and every service repeats validation via <code>JwtAuthenticationFilter</code>. <code>@PreAuthorize</code> checks roles, while <code>AppointmentService.enforceReadAccess</code> and <code>InvoiceService.enforceReadAccess</code> block patients/doctors from reading someone else's ID (`403 Forbidden`).</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Gateway's <code>JwtAuthFilter</code> verifies signature/expiry first, and every service repeats validation via <code>JwtAuthenticationFilter</code>. <code>@PreAuthorize</code> checks roles, while <code>AppointmentService.enforceReadAccess</code> and <code>InvoiceService.enforceReadAccess</code> block patients/doctors from reading someone else's ID (<code>403 Forbidden</code>).</p>
 </div>
 
 <div class="concept-card">
@@ -75,23 +75,23 @@
 <div class="concept-card">
   <h3>6. RabbitMQ &amp; Idempotency + 7. @Transactional &amp; AFTER_COMMIT</h3>
   <p><strong>What it is (Analogy):</strong> RabbitMQ is a durable clinic postbox; idempotency means opening the same letter twice still creates only one bill. <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code> waits until the ink dries in MySQL before mailing the letter.</p>
-  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Scheduling commits <code>COMPLETED</code> first, then emits <code>appointment.completed</code>. Billing uses <code>processed_events</code> + <code>UNIQUE(appointment_id)</code>; Notification uses <code>idempotency_key</code> (`INVOICE_PAID:{id}`). Failed messages retry 3 times and land in a Dead-Letter Queue (DLQ) instead of being lost.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Scheduling commits <code>COMPLETED</code> first, then emits <code>appointment.completed</code>. Billing uses <code>processed_events</code> + <code>UNIQUE(appointment_id)</code>; Notification uses <code>idempotency_key</code> (<code>INVOICE_PAID:{id}</code>). Failed messages retry 3 times and land in a Dead-Letter Queue (DLQ) instead of being lost.</p>
 </div>
 
 <div class="concept-card">
   <h3>8. Flyway + 9. Docker Compose + 10. CORS + 11. Correlation ID</h3>
-  <p><strong>In MediDesk:</strong> <strong>Flyway</strong> runs versioned SQL files (`V1`, `V2`) automatically at boot. <strong>Docker Compose</strong> runs all 9 containers on one internal bridge network (`mysql`, `rabbitmq`, `mailpit`, services, Nginx). <strong>CORS</strong> (`GatewayConfig.java`) allows only <code>localhost:5173</code> / <code>localhost:3000</code> and exposes <code>Content-Disposition</code> so Axios can read PDF filenames. <strong>Correlation ID</strong> (`X-Correlation-Id`) stamps every request at the Gateway, logs (`[corr=...]`), Feign calls, RabbitMQ headers, and error JSON so you can trace one request across all 5 microservices.</p>
+  <p><strong>In MediDesk:</strong> <strong>Flyway</strong> runs versioned SQL files (<code>V1</code>, <code>V2</code>) automatically at boot. <strong>Docker Compose</strong> runs all 9 containers on one internal bridge network (<code>mysql</code>, <code>rabbitmq</code>, <code>mailpit</code>, services, Nginx). <strong>CORS</strong> (<code>GatewayConfig.java</code>) allows only <code>localhost:5173</code> / <code>localhost:3000</code> and exposes <code>Content-Disposition</code> so Axios can read PDF filenames. <strong>Correlation ID</strong> (<code>X-Correlation-Id</code>) stamps every request at the Gateway, logs (<code>[corr=...]</code>), Feign calls, RabbitMQ headers, and error JSON so you can trace one request across all 5 microservices.</p>
 </div>
 
 <div class="concept-card">
   <h3>12. React Hooks + 13. TanStack Query + 14. ProtectedRoute + 15. TypeScript Types</h3>
-  <p><strong>In MediDesk:</strong> Built-in hooks (<code>useState</code>, <code>useEffect</code>) and custom hooks (<code>useDebounce</code>, <code>useAuth</code>, <code>useChartTheme</code>) manage local UI state and theme colors. <strong>TanStack Query</strong> caches API responses (`['invoices']`, `['appointments']`), manages spinners, and invalidates stale lists after mutations. <strong>ProtectedRoute</strong> checks <code>isAuthenticated</code> and <code>allowedRoles</code> before rendering pages. <strong>TypeScript interfaces</strong> in <code>frontend/src/types/index.ts</code> catch field mismatches at compile time (<code>tsc -b</code>).</p>
+  <p><strong>In MediDesk:</strong> Built-in hooks (<code>useState</code>, <code>useEffect</code>) and custom hooks (<code>useDebounce</code>, <code>useAuth</code>, <code>useChartTheme</code>) manage local UI state and theme colors. <strong>TanStack Query</strong> caches API responses (<code>['invoices']</code>, <code>['appointments']</code>), manages spinners, and invalidates stale lists after mutations. <strong>ProtectedRoute</strong> checks <code>isAuthenticated</code> and <code>allowedRoles</code> before rendering pages. <strong>TypeScript interfaces</strong> in <code>frontend/src/types/index.ts</code> catch field mismatches at compile time (<code>tsc -b</code>).</p>
 </div>
 
 <div class="remember-box">
   <div class="remember-title">Remember this</div>
   <ul style="margin-bottom:0;">
-    <li><strong>RBAC vs Object-level:</strong> <code>@PreAuthorize</code> checks role permissions; service methods verify record ownership (`patientId` / `doctorId`).</li>
+    <li><strong>RBAC vs Object-level:</strong> <code>@PreAuthorize</code> checks role permissions; service methods verify record ownership (<code>patientId</code> / <code>doctorId</code>).</li>
     <li><strong>Resilience vs Async:</strong> Feign + Resilience4j protects <em>synchronous</em> reads; <code>AFTER_COMMIT</code> + idempotency + DLQ protects <em>asynchronous</em> events.</li>
     <li><code>X-Correlation-Id</code> connects browser → gateway → service logs → Feign → RabbitMQ → uniform error JSON.</li>
   </ul>
@@ -209,7 +209,7 @@
         }
         BigDecimal tax = invoiceCreationService.calculateTax(fee, discount);
         BigDecimal total = fee.subtract(discount).add(tax).setScale(2, RoundingMode.HALF_UP);</pre>
-  <p style="margin-bottom:0;"><strong>Line by line:</strong> All currency math uses exact <code>BigDecimal</code> rounded to 2 decimal places (`HALF_UP`), never floating-point <code>double</code>. Receptionists exceeding 20% hit an <code>AccessDeniedException</code> (`403`); Admins bypass the cap and compute <code>total = fee - discount + tax</code>.</p>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> All currency math uses exact <code>BigDecimal</code> rounded to 2 decimal places (<code>HALF_UP</code>), never floating-point <code>double</code>. Receptionists exceeding 20% hit an <code>AccessDeniedException</code> (<code>403</code>); Admins bypass the cap and compute <code>total = fee - discount + tax</code>.</p>
 </div>
 
 <div class="code-walk-card">
@@ -279,11 +279,11 @@ return &lt;Outlet /&gt;;</pre>
   <tbody>
     <tr><td><strong>API Gateway</strong></td><td><code>JwtAuthFilter</code> validates HS256 JWT + expiry; explicitly returns <code>403</code> on <code>/internal/**</code>.</td><td>Blocks unauthenticated access, expired/forged tokens, and external probing of internal service endpoints.</td></tr>
     <tr><td><strong>Microservices</strong></td><td>Stateless <code>JwtAuthenticationFilter</code> + <code>@PreAuthorize</code> in every service.</td><td>Prevents privilege escalation or trusting unverified internal traffic if a service port is reached directly.</td></tr>
-    <tr><td><strong>Object Ownership</strong></td><td><code>enforceReadAccess</code> / <code>enforceStatusTransitionRules</code> check <code>patientId</code> or <code>doctorId</code> from JWT user ID.</td><td>Stops <strong>IDOR</strong> (Insecure Direct Object Reference)—Patient A cannot read/cancel/download Patient B's records (`403`).</td></tr>
-    <tr><td><strong>Internal Token</strong></td><td><code>InternalTokenFilter</code> requires secret <code>X-Internal-Token</code> header on <code>/internal/**</code> (`ROLE_INTERNAL`).</td><td>Prevents random callers on the Docker network from pulling patient emails or invoice PDFs without the service token.</td></tr>
-    <tr><td><strong>Passwords &amp; Secrets</strong></td><td>BCrypt password hashing (`users.password_hash`); secrets injected via env vars (`.env.example` committed, `.env` gitignored).</td><td>Protects passwords if DB dumps leak; prevents hardcoded JWT/DB/SMTP credentials in Git.</td></tr>
-    <tr><td><strong>Input, SQL &amp; HTML</strong></td><td>Jakarta Bean Validation (`@Valid`), JPA parameterized queries, `HtmlUtils.htmlEscape` in email templates.</td><td>Stops SQL injection, negative money/discount exploits, and HTML injection inside invoice emails.</td></tr>
-    <tr><td><strong>CORS &amp; Token Trade-off</strong></td><td><code>GatewayConfig</code> restricts CORS origins (`5173`, `3000`); CSRF disabled (stateless Bearer API).</td><td>Prevents unknown websites from calling APIs. <em>Known trade-off:</em> JWT in <code>localStorage</code> is simple vs CSRF, though exposed to XSS if a script ran.</td></tr>
+    <tr><td><strong>Object Ownership</strong></td><td><code>enforceReadAccess</code> / <code>enforceStatusTransitionRules</code> check <code>patientId</code> or <code>doctorId</code> from JWT user ID.</td><td>Stops <strong>IDOR</strong> (Insecure Direct Object Reference)—Patient A cannot read/cancel/download Patient B's records (<code>403</code>).</td></tr>
+    <tr><td><strong>Internal Token</strong></td><td><code>InternalTokenFilter</code> requires secret <code>X-Internal-Token</code> header on <code>/internal/**</code> (<code>ROLE_INTERNAL</code>).</td><td>Prevents random callers on the Docker network from pulling patient emails or invoice PDFs without the service token.</td></tr>
+    <tr><td><strong>Passwords &amp; Secrets</strong></td><td>BCrypt password hashing (<code>users.password_hash</code>); secrets injected via env vars (<code>.env.example</code> committed, <code>.env</code> gitignored).</td><td>Protects passwords if DB dumps leak; prevents hardcoded JWT/DB/SMTP credentials in Git.</td></tr>
+    <tr><td><strong>Input, SQL &amp; HTML</strong></td><td>Jakarta Bean Validation (<code>@Valid</code>), JPA parameterized queries, <code>HtmlUtils.htmlEscape</code> in email templates.</td><td>Stops SQL injection, negative money/discount exploits, and HTML injection inside invoice emails.</td></tr>
+    <tr><td><strong>CORS &amp; Token Trade-off</strong></td><td><code>GatewayConfig</code> restricts CORS origins (<code>5173</code>, <code>3000</code>); CSRF disabled (stateless Bearer API).</td><td>Prevents unknown websites from calling APIs. <em>Known trade-off:</em> JWT in <code>localStorage</code> is simple vs CSRF, though exposed to XSS if a script ran.</td></tr>
   </tbody>
 </table>
 

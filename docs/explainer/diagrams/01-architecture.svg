@@ -104,10 +104,10 @@
   <line x1="695" y1="282" x2="695" y2="313" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow)"/>
 
   <!-- RabbitMQ -->
-  <rect x="215" y="405" width="375" height="72" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
-  <text x="402" y="428" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#78350F">RabbitMQ (:5672 / Management UI :15672)</text>
-  <text x="402" y="447" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#92400E">Exchange: medidesk.events (Topic) + Manual ACK + Retry + DLQ</text>
-  <text x="402" y="464" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#92400E">appointment.booked | cancelled | completed | reminder | invoice.created | invoice.paid</text>
+  <rect x="212" y="405" width="366" height="72" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="395" y="428" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#78350F">RabbitMQ (:5672 / Management UI :15672)</text>
+  <text x="395" y="447" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">Exchange: medidesk.events (Topic) + Manual ACK + Retry + DLQ</text>
+  <text x="395" y="464" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" fill="#92400E">appt.booked | cancelled | completed | reminder | invoice.created | paid</text>
 
   <!-- Mailpit -->
   <rect x="615" y="405" width="160" height="72" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
@@ -127,7 +127,7 @@
 
   <path d="M 415 405 L 415 284" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
   <path d="M 580 282 L 580 403" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
-  <path d="M 590 441 L 605 441 L 605 385 L 620 385 L 620 284" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <path d="M 595 441 L 605 441 L 605 385 L 620 385 L 620 284" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
   <line x1="765" y1="282" x2="765" y2="403" stroke="#047857" stroke-width="1.8" marker-end="url(#arrow)"/>
   <text x="740" y="392" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#047857">SMTP</text>
 

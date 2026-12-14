@@ -48,9 +48,9 @@
 
 <h2>Why Database-per-Service Matters</h2>
 <ul>
-  <li><strong>What it is:</strong> Four logically isolated MySQL schemas (`auth_db`, `scheduling_db`, `billing_db`, `notification_db`) initialized by <code>docker/mysql-init/01-init.sql</code>. No service can run SQL JOINs across another service's tables.</li>
+  <li><strong>What it is:</strong> Four logically isolated MySQL schemas (<code>auth_db</code>, <code>scheduling_db</code>, <code>billing_db</code>, <code>notification_db</code>) initialized by <code>docker/mysql-init/01-init.sql</code>. No service can run SQL JOINs across another service's tables.</li>
   <li><strong>Why we used it:</strong> One service can change its internal columns via Flyway without breaking SQL queries in other services.</li>
-  <li><strong>How it works in MediDesk:</strong> Cross-service links store plain IDs (`doctor_id`, `patient_id`, `appointment_id`) plus point-in-time snapshots (`fee_snapshot`, `patient_name`).</li>
+  <li><strong>How it works in MediDesk:</strong> Cross-service links store plain IDs (<code>doctor_id</code>, <code>patient_id</code>, <code>appointment_id</code>) plus point-in-time snapshots (<code>fee_snapshot</code>, <code>patient_name</code>).</li>
   <li><strong>What to say in an interview:</strong> <em>"Database isolation gives independent deployments at the cost of no cross-DB joins, which we solve with snapshots and resilient Feign lookups."</em></li>
 </ul>
 
@@ -101,7 +101,7 @@
 
 <h3>Checklist: What I Can Modify Live in an Interview</h3>
 <ul>
-  <li>Change the clinic tax rate (`medidesk.billing.tax-percentage`) or receptionist discount cap (`20%`) in <code>application.yml</code> / <code>InvoiceService.java</code>.</li>
+  <li>Change the clinic tax rate (<code>medidesk.billing.tax-percentage</code>) or receptionist discount cap (<code>20%</code>) in <code>application.yml</code> / <code>InvoiceService.java</code>.</li>
   <li>Adjust the patient cancellation cutoff (currently <code>slotStart.minusHours(2)</code> in <code>AppointmentService.enforceTwoHourRule</code>) and run <code>AppointmentServiceTest</code>.</li>
   <li>Add a new allowed status transition in <code>AppointmentStatusPolicy.ALLOWED_TRANSITIONS</code> and verify <code>AppointmentStatusPolicyTest</code>.</li>
   <li>Add a new Flyway migration (<code>V3__...sql</code> — never editing applied <code>V1</code>/<code>V2</code> files!) to add an invoice or appointment column.</li>
@@ -139,7 +139,7 @@
 
 <h2>9b &amp; 9c. Doctor Search, Slot Discovery, and Concurrent Booking</h2>
 <ul>
-  <li><strong>What it is:</strong> Patients browse doctors (`GET /api/doctors?specialization=...`), inspect open slots (`GET /api/doctors/{id}/slots?date=...`), and book (`POST /api/appointments`).</li>
+  <li><strong>What it is:</strong> Patients browse doctors (<code>GET /api/doctors?specialization=...</code>), inspect open slots (<code>GET /api/doctors/{id}/slots?date=...</code>), and book (<code>POST /api/appointments</code>).</li>
   <li><strong>Why we used it:</strong> Generating slots on the fly avoids pre-populating millions of empty rows in MySQL while still respecting weekly schedules, leave dates, past times, and active bookings.</li>
   <li><strong>How it works in MediDesk:</strong> <code>SlotService</code> reads <code>doctor_availability</code> and <code>doctor_leaves</code>, slices working hours into <code>slotMinutes</code> intervals, and marks slots unavailable if an active booking exists or the time is past. On <code>POST /api/appointments</code>, <code>AppointmentService.bookInternal</code> calls Auth via <code>AuthDoctorGateway</code> (Circuit Breaker returns <code>503</code> if Auth is down), copies <code>consultationFee</code> into <code>fee_snapshot</code>, checks for overlapping patient/doctor slots, and inserts into <code>appointments</code>. If two users click at the exact same millisecond, MySQL's <code>UNIQUE KEY uq_active_slot (slot_lock)</code> rejects the second insert, which catches <code>DataIntegrityViolationException</code> and returns HTTP <code>409 Conflict</code>.</li>
   <li><strong>What to say in an interview:</strong> <em>"In-memory checks are fast, but the database unique constraint on slot_lock is our unbreakable source of truth under race conditions."</em></li>
@@ -156,8 +156,8 @@
 
 <h2>9d. Appointment Status Workflow (State Machine)</h2>
 <ul>
-  <li><strong>What it is:</strong> A strict lifecycle map (`AppointmentStatusPolicy`) controlling which status can follow another (`PATCH /api/appointments/{id}/status`).</li>
-  <li><strong>How it works in MediDesk:</strong> Active appointments start as <code>BOOKED</code>, move to <code>CONFIRMED</code> (Receptionist/Admin), then <code>CHECKED_IN</code> (Receptionist/Admin), then <code>COMPLETED</code> (assigned Doctor or Admin). Cancellation (`CANCELLED`) is allowed only from <code>BOOKED</code> or <code>CONFIRMED</code> (Patients must cancel at least 2 hours before <code>slotStart</code>). Marking <code>NO_SHOW</code> is allowed only from <code>CONFIRMED</code> and only after <code>slotEnd</code> has passed. Rescheduling (`POST /api/appointments/{id}/reschedule`) cancels the old booking and inserts the new booking in <strong>one atomic transaction</strong>.</li>
+  <li><strong>What it is:</strong> A strict lifecycle map (<code>AppointmentStatusPolicy</code>) controlling which status can follow another (<code>PATCH /api/appointments/{id}/status</code>).</li>
+  <li><strong>How it works in MediDesk:</strong> Active appointments start as <code>BOOKED</code>, move to <code>CONFIRMED</code> (Receptionist/Admin), then <code>CHECKED_IN</code> (Receptionist/Admin), then <code>COMPLETED</code> (assigned Doctor or Admin). Cancellation (<code>CANCELLED</code>) is allowed only from <code>BOOKED</code> or <code>CONFIRMED</code> (Patients must cancel at least 2 hours before <code>slotStart</code>). Marking <code>NO_SHOW</code> is allowed only from <code>CONFIRMED</code> and only after <code>slotEnd</code> has passed. Rescheduling (<code>POST /api/appointments/{id}/reschedule</code>) cancels the old booking and inserts the new booking in <strong>one atomic transaction</strong>.</li>
 </ul>
 
 <div class="diagram-block">
@@ -187,8 +187,8 @@
 
 <h2>9f &amp; 9g. Payment Recording, Invoice PDF Download &amp; Mailpit Emails</h2>
 <ul>
-  <li><strong>What it is:</strong> Applying discounts (`PATCH /api/invoices/{id}/discount`), recording full payment (`POST /api/invoices/{id}/payments`), downloading the A4 PDF (`GET /api/invoices/{id}/pdf`), and emailing PDF attachments via Mailpit.</li>
-  <li><strong>How it works in MediDesk:</strong> Receptionists may discount up to 20% of <code>consultation_fee</code>; Admins may apply higher discounts (logged in <code>discount_approved_by</code>). Payments require exact full <code>total_amount</code> (`CASH`, `CARD`, `UPI`), transition the invoice to <code>PAID</code>, and emit <code>invoice.paid</code>. <code>NotificationService</code> reacts to <code>invoice.created</code> and <code>invoice.paid</code>, fetches patient email via Auth's <code>GET /internal/users/{userId}/contact</code> and PDF bytes via Billing's <code>GET /internal/invoices/{id}/pdf</code> (both secured by <code>X-Internal-Token</code> + Resilience4j), dedupes via <code>idempotency_key</code> (`INVOICE_CREATED:{id}` / `INVOICE_PAID:{id}`), and sends a multipart HTML + plain-text email with <code>invoice-&lt;invoice_no&gt;.pdf</code> attached to Mailpit (`localhost:8025`). Meanwhile in the browser, patients and staff click <strong>Download PDF</strong> (`axiosClient` with <code>responseType: 'blob'</code>), and staff can click <strong>Email me a copy</strong> (`POST /api/invoices/{id}/resend-email`, 30s cooldown).</li>
+  <li><strong>What it is:</strong> Applying discounts (<code>PATCH /api/invoices/{id}/discount</code>), recording full payment (<code>POST /api/invoices/{id}/payments</code>), downloading the A4 PDF (<code>GET /api/invoices/{id}/pdf</code>), and emailing PDF attachments via Mailpit.</li>
+  <li><strong>How it works in MediDesk:</strong> Receptionists may discount up to 20% of <code>consultation_fee</code>; Admins may apply higher discounts (logged in <code>discount_approved_by</code>). Payments require exact full <code>total_amount</code> (<code>CASH</code>, <code>CARD</code>, <code>UPI</code>), transition the invoice to <code>PAID</code>, and emit <code>invoice.paid</code>. <code>NotificationService</code> reacts to <code>invoice.created</code> and <code>invoice.paid</code>, fetches patient email via Auth's <code>GET /internal/users/{userId}/contact</code> and PDF bytes via Billing's <code>GET /internal/invoices/{id}/pdf</code> (both secured by <code>X-Internal-Token</code> + Resilience4j), dedupes via <code>idempotency_key</code> (<code>INVOICE_CREATED:{id}</code> / <code>INVOICE_PAID:{id}</code>), and sends a multipart HTML + plain-text email with <code>invoice-&lt;invoice_no&gt;.pdf</code> attached to Mailpit (<code>localhost:8025</code>). Meanwhile in the browser, patients and staff click <strong>Download PDF</strong> (<code>axiosClient</code> with <code>responseType: 'blob'</code>), and staff can click <strong>Email me a copy</strong> (<code>POST /api/invoices/{id}/resend-email</code>, 30s cooldown).</li>
 </ul>
 
 <div class="diagram-block">
@@ -205,6 +205,6 @@
   <ul style="margin-bottom:0;">
     <li><strong>Concurrent booking:</strong> pre-check + MySQL <code>uq_active_slot</code> catch → HTTP <code>409 Conflict</code>.</li>
     <li><strong>Event safety:</strong> publish only <code>AFTER_COMMIT</code>; consume idempotently via <code>processed_events</code> + unique DB keys + DLQ.</li>
-    <li><strong>PDF &amp; Email split:</strong> Billing renders the PDF (`OpenPDF`); Notification fetches patient contact + PDF bytes via <code>/internal/**</code> tokens and sends to Mailpit.</li>
+    <li><strong>PDF &amp; Email split:</strong> Billing renders the PDF (<code>OpenPDF</code>); Notification fetches patient contact + PDF bytes via <code>/internal/**</code> tokens and sends to Mailpit.</li>
   </ul>
 </div>

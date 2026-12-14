@@ -36,7 +36,7 @@
   <text x="142" y="212" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F766E">Phase 4</text>
   <rect x="180" y="188" width="590" height="38" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
   <text x="192" y="205" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Async Billing &amp; Idempotency (a713d93 → 8770015)</text>
-  <text x="192" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">AFTER_COMMIT publisher, billing-service consumer, processed_events + DLQ, BigDecimal discounts/payments, Invoice UI</text>
+  <text x="192" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="11.2" fill="#334155">AFTER_COMMIT pub, billing consumer, processed_events + DLQ, BigDecimal pay &amp; UI</text>
 
   <!-- Row 5 -->
   <circle cx="160" cy="254" r="7" fill="#0F766E"/>

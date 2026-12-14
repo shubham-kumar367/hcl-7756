@@ -51,9 +51,9 @@
   <line x1="577" y1="232" x2="725" y2="232" stroke="#0F766E" stroke-width="1.8" marker-end="url(#e-arr)"/>
   <text x="651" y="225" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1E3A8A">Check processed_events</text>
 
-  <rect x="520" y="246" width="255" height="38" rx="5" fill="#ECFDF5" stroke="#6EE7B7"/>
-  <text x="647" y="262" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#065F46">Insert invoice (PENDING, 5% tax, snapshots)</text>
-  <text x="647" y="276" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#065F46">+ processed_events + basicAck + publish invoice.created</text>
+  <rect x="498" y="246" width="286" height="38" rx="5" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="641" y="262" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#065F46">Insert invoice (PENDING, 5% tax, snapshots)</text>
+  <text x="641" y="276" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" fill="#065F46">+ processed_events + basicAck + invoice.created</text>
 
   <!-- Duplicate box -->
   <rect x="335" y="302" width="445" height="58" rx="6" fill="#FFFBEB" stroke="#F59E0B"/>
