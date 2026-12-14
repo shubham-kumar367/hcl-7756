@@ -1,0 +1,297 @@
+<!-- SECTION 10 -->
+<h1 class="sec-title page-break">10. Database Design &amp; Real Migrations</h1>
+
+<p>MediDesk runs one MySQL 8.0 server (`:3307` on host) hosting four completely separate databases initialized by <code>docker/mysql-init/01-init.sql</code>. Flyway creates and evolves every table cleanly on startup (<code>ddl-auto: validate</code>).</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 9 — Database-per-Service ER Diagram (Exact Flyway Schemas)</div>
+  <img src="diagrams/09-er-diagram.svg" alt="MediDesk ER Diagram" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Each shaded zone is a separate database schema. Solid blue/amber arrows are real SQL foreign keys inside one DB; dashed gray arrows are plain numeric IDs pointing logically to another service's DB.</div>
+  <div class="diagram-explain">
+    Inside <code>auth_db</code>, <code>patients</code> and <code>doctors</code> link 1-to-1 to <code>users</code> via real foreign keys. Inside <code>scheduling_db</code>, <code>appointments</code> connects 1-to-many with <code>appointment_status_history</code>, while <code>doctor_id</code> and <code>patient_id</code> remain unlinked integers. In <code>billing_db</code>, <code>invoices</code> holds a 1-to-many foreign key to <code>payments</code> and an independent <code>processed_events</code> table for RabbitMQ deduplication. Note that the older file <code>docs/er-diagrams.md</code> mentioned draft names like <code>doctor_profiles</code> and <code>booking_ref</code>; this guide and diagram strictly follow the real Flyway SQL tables.
+  </div>
+</div>
+
+<h2>Every Table Explained (From Real V1 &amp; V2 Migrations)</h2>
+<table>
+  <thead>
+    <tr><th style="width:16%;">Database</th><th style="width:24%;">Table (Migration)</th><th style="width:60%;">What It Stores &amp; Key Constraint</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>auth_db</code></td><td><code>users</code> (V1 + V2)</td><td>Login accounts (`email UNIQUE`, BCrypt `password_hash`, `role` ENUM, `active`). V2 updated seeded admin name to Shubham Kumar without altering applied V1 checksum.</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>patients</code> (V1)</td><td>1-to-1 patient profile (`user_id UNIQUE FK`, `date_of_birth`, `gender`, `emergency_contact`).</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>doctors</code> (V1)</td><td>1-to-1 doctor profile (`user_id UNIQUE FK`, `specialization` indexed, `consultation_fee DECIMAL(10,2)`, `active`).</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>doctor_availability</code> (V1)</td><td>Weekly working windows per doctor (`day_of_week` 1–7, `start_time`, `end_time`, `slot_minutes` 5–120).</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>doctor_leaves</code> (V1)</td><td>Specific leave dates (`UNIQUE(doctor_id, leave_date)`) excluded from slot generation.</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>appointments</code> (V1)</td><td>Bookings with `appointment_no UNIQUE`, `fee_snapshot`, `version` (`@Version`), and stored generated column `slot_lock` + `UNIQUE uq_active_slot`.</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>appointment_status_history</code> (V1)</td><td>Immutable audit trail of every status change (`old_status`, `new_status`, `changed_by`, `note`, `changed_at`).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>invoices</code> (V1 + V2)</td><td>One bill per visit (`appointment_id UNIQUE`), `BigDecimal`-backed `DECIMAL(10,2)` amounts, `version`, plus V2 snapshots (`patient_name`, `doctor_name`, `specialization`, `appointment_no`, `slot_start`).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>payments</code> (V1)</td><td>Payment receipt rows (`invoice_id FK`, `amount > 0`, `method` CASH/CARD/UPI, `transaction_ref`, `received_by`).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>processed_events</code> (V1)</td><td>Stores handled RabbitMQ `event_id` PKs so duplicate `appointment.completed` events are ignored safely.</td></tr>
+    <tr><td><code>notification_db</code></td><td><code>notifications</code> (V1 + V2)</td><td>Audit log of emails (`event_id UNIQUE`, `status` PENDING/SENT/FAILED, `error_message`). V2 added `invoice_id` and `idempotency_key UNIQUE`.</td></tr>
+  </tbody>
+</table>
+
+<h2>Four Crucial Database Rules</h2>
+<ul>
+  <li><strong>No Cross-Service Foreign Keys:</strong> MySQL cannot enforce foreign keys across independent schemas (`scheduling_db` cannot FK into `auth_db`). Each service stays deployable on its own; validity is checked via Feign API calls before inserting.</li>
+  <li><strong>Why <code>slot_lock</code> Uses a Generated Column:</strong> MySQL lacks PostgreSQL-style partial unique indexes (`WHERE status != 'CANCELLED'`). Storing <code>CASE WHEN status = 'CANCELLED' THEN NULL ELSE CONCAT(doctor_id, '_', ...) END</code> lets multiple cancelled bookings share the same time because SQL allows unlimited <code>NULL</code> values in a <code>UNIQUE</code> index!</li>
+  <li><strong>Why Snapshots (`fee_snapshot` &amp; Billing V2 Columns):</strong> If Dr. Sharma raises his fee from `500` to `700` next month, historical visits and PDFs must keep showing `INR 500.00` and his name without needing Auth to be online when generating a PDF.</li>
+  <li><strong>Optimistic Locking (`@Version`):</strong> Both <code>Appointment</code> and <code>Invoice</code> have an integer <code>version</code> column. If two receptionists edit the same appointment simultaneously, the second save throws <code>ObjectOptimisticLockingFailureException</code>, mapped by <code>GlobalExceptionHandler</code> to HTTP <code>409 Conflict</code>.</li>
+</ul>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Four separate schemas (<code>auth_db</code>, <code>scheduling_db</code>, <code>billing_db</code>, <code>notification_db</code>), zero cross-DB foreign keys.</li>
+    <li>Never edit an already-applied Flyway script (<code>V1</code>)—always add <code>V2__...sql</code> so Flyway checksum validation never fails.</li>
+    <li><code>slot_lock</code> (active booking uniqueness), <code>UNIQUE(appointment_id)</code> + <code>processed_events</code> (billing idempotency), and <code>@Version</code> (lost-update protection) keep data consistent.</li>
+  </ul>
+</div>
+
+<!-- SECTION 11 -->
+<h1 class="sec-title page-break">11. Key Concepts Explained Simply</h1>
+
+<p>Use this pattern whenever an interviewer asks about a concept: explain <em>what it is</em> in plain words, <em>why we needed it</em>, and <em>where it lives in MediDesk</em>.</p>
+
+<div class="concept-card">
+  <h3>1. Layered Architecture &amp; 2. DTOs (Data Transfer Objects)</h3>
+  <p><strong>What it is (Analogy):</strong> Like a restaurant: the waiter (<code>Controller</code>) takes clean orders (<code>Request DTO</code>), the chef (<code>Service</code>) cooks using recipes and rules, and the pantry manager (<code>Repository</code>) fetches ingredients (<code>Entity</code>). DTOs are printed menu cards—never raw kitchen containers.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Controllers only accept and return records like <code>BookAppointmentRequest</code> and <code>InvoiceResponse</code>, never JPA entities, so sensitive fields like <code>users.password_hash</code> never accidentally serialize to JSON.</p>
+</div>
+
+<div class="concept-card">
+  <h3>3. JWT &amp; Spring Security + 4. Role Checks vs. Object-Level Checks</h3>
+  <p><strong>What it is (Analogy):</strong> A JWT is a tamper-proof hospital wristband stamped with your ID and role. Role checks ask <em>"Are you a Doctor?"</em>; object-level checks ask <em>"Is this YOUR patient's appointment?"</em></p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Gateway's <code>JwtAuthFilter</code> verifies signature/expiry first, and every service repeats validation via <code>JwtAuthenticationFilter</code>. <code>@PreAuthorize</code> checks roles, while <code>AppointmentService.enforceReadAccess</code> and <code>InvoiceService.enforceReadAccess</code> block patients/doctors from reading someone else's ID (`403 Forbidden`).</p>
+</div>
+
+<div class="concept-card">
+  <h3>5. OpenFeign &amp; Resilience4j (Retry + Circuit Breaker)</h3>
+  <p><strong>What it is (Analogy):</strong> OpenFeign lets Java call another service's REST URL like a normal Java method; a Circuit Breaker is an electrical fuse that trips open when a downstream service fails repeatedly so threads don't hang waiting.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Used on <code>AuthDoctorGateway</code>, <code>AuthLookupGateway</code>, <code>AuthPatientGateway</code>, and <code>BillingPdfGateway</code>. When Auth is down, <code>@Retry</code> and <code>@CircuitBreaker</code> fall back cleanly to HTTP <code>503 Service Unavailable</code> instead of crashing Scheduling with an unhandled <code>500</code>.</p>
+</div>
+
+<div class="concept-card">
+  <h3>6. RabbitMQ &amp; Idempotency + 7. @Transactional &amp; AFTER_COMMIT</h3>
+  <p><strong>What it is (Analogy):</strong> RabbitMQ is a durable clinic postbox; idempotency means opening the same letter twice still creates only one bill. <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code> waits until the ink dries in MySQL before mailing the letter.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Scheduling commits <code>COMPLETED</code> first, then emits <code>appointment.completed</code>. Billing uses <code>processed_events</code> + <code>UNIQUE(appointment_id)</code>; Notification uses <code>idempotency_key</code> (`INVOICE_PAID:{id}`). Failed messages retry 3 times and land in a Dead-Letter Queue (DLQ) instead of being lost.</p>
+</div>
+
+<div class="concept-card">
+  <h3>8. Flyway + 9. Docker Compose + 10. CORS + 11. Correlation ID</h3>
+  <p><strong>In MediDesk:</strong> <strong>Flyway</strong> runs versioned SQL files (`V1`, `V2`) automatically at boot. <strong>Docker Compose</strong> runs all 9 containers on one internal bridge network (`mysql`, `rabbitmq`, `mailpit`, services, Nginx). <strong>CORS</strong> (`GatewayConfig.java`) allows only <code>localhost:5173</code> / <code>localhost:3000</code> and exposes <code>Content-Disposition</code> so Axios can read PDF filenames. <strong>Correlation ID</strong> (`X-Correlation-Id`) stamps every request at the Gateway, logs (`[corr=...]`), Feign calls, RabbitMQ headers, and error JSON so you can trace one request across all 5 microservices.</p>
+</div>
+
+<div class="concept-card">
+  <h3>12. React Hooks + 13. TanStack Query + 14. ProtectedRoute + 15. TypeScript Types</h3>
+  <p><strong>In MediDesk:</strong> Built-in hooks (<code>useState</code>, <code>useEffect</code>) and custom hooks (<code>useDebounce</code>, <code>useAuth</code>, <code>useChartTheme</code>) manage local UI state and theme colors. <strong>TanStack Query</strong> caches API responses (`['invoices']`, `['appointments']`), manages spinners, and invalidates stale lists after mutations. <strong>ProtectedRoute</strong> checks <code>isAuthenticated</code> and <code>allowedRoles</code> before rendering pages. <strong>TypeScript interfaces</strong> in <code>frontend/src/types/index.ts</code> catch field mismatches at compile time (<code>tsc -b</code>).</p>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>RBAC vs Object-level:</strong> <code>@PreAuthorize</code> checks role permissions; service methods verify record ownership (`patientId` / `doctorId`).</li>
+    <li><strong>Resilience vs Async:</strong> Feign + Resilience4j protects <em>synchronous</em> reads; <code>AFTER_COMMIT</code> + idempotency + DLQ protects <em>asynchronous</em> events.</li>
+    <li><code>X-Correlation-Id</code> connects browser → gateway → service logs → Feign → RabbitMQ → uniform error JSON.</li>
+  </ul>
+</div>
+
+<!-- SECTION 12 -->
+<h1 class="sec-title page-break">12. Code Walkthrough: Folder Map &amp; Real Code Excerpts</h1>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 10 — Monorepo Folder &amp; Layered Code Map</div>
+  <img src="diagrams/10-folder-code-map.svg" alt="Monorepo Folder and Code Map" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Left column shows top-level Maven modules and infra folders; center shows standard Java packages inside every service; right shows React feature folders under <code>frontend/src/</code>.</div>
+  <div class="diagram-explain">
+    Notice the consistent pattern across every microservice: controllers never talk to repositories directly, entities never leave the service boundary, and shared utilities like <code>JwtUtil</code>, <code>ErrorResponse</code>, and event records live in <code>common/</code> so services never copy-paste JWT signing logic. On the frontend, API helpers live in <code>src/api/</code>, screens stay organized by business domain in <code>src/features/</code>, and shared theme tokens live in <code>src/styles/theme.css</code>.
+  </div>
+</div>
+
+<h2>10 Essential Real Code Excerpts (Verbatim from Repository)</h2>
+
+<div class="code-walk-card">
+  <div class="code-path">1. Double-Booking DB Guard — services/scheduling-service/src/main/resources/db/migration/V1__init.sql (L35–38)</div>
+  <pre class="code-snippet">    slot_lock VARCHAR(40) GENERATED ALWAYS AS (
+        CASE WHEN status = 'CANCELLED' THEN NULL
+             ELSE CONCAT(doctor_id, '_', DATE_FORMAT(slot_start, '%Y%m%d%H%i')) END) STORED,
+    UNIQUE KEY uq_active_slot (slot_lock),</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> MySQL computes <code>slot_lock</code> automatically on every insert/update. When status is <code>CANCELLED</code>, <code>slot_lock</code> becomes <code>NULL</code> so another patient can rebook that time; otherwise it stores e.g. <code>"1_202612151030"</code> under a <code>UNIQUE KEY</code> so no two active bookings can collide.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">2. Concurrency Exception Mapping — services/scheduling-service/.../service/AppointmentService.java (L249–255)</div>
+  <pre class="code-snippet">        Appointment saved;
+        try {
+            saved = appointmentRepository.saveAndFlush(appointment);
+        } catch (DataIntegrityViolationException ex) {
+            throw new SlotAlreadyBookedException("Selected slot is no longer available");
+        }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> <code>saveAndFlush</code> forces Hibernate to hit MySQL immediately inside the transaction. If a parallel thread won <code>uq_active_slot</code> milliseconds earlier, Spring wraps the MySQL duplicate-key error in <code>DataIntegrityViolationException</code>, which we convert to HTTP <code>409 Conflict</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">3. Appointment Status State Machine — services/scheduling-service/.../service/AppointmentStatusPolicy.java (L19–32)</div>
+  <pre class="code-snippet">    static {
+        Map&lt;AppointmentStatus, Set&lt;AppointmentStatus&gt;&gt; map = new EnumMap&lt;&gt;(AppointmentStatus.class);
+        map.put(AppointmentStatus.BOOKED, Set.of(AppointmentStatus.CONFIRMED, AppointmentStatus.CANCELLED));
+        map.put(AppointmentStatus.CONFIRMED, Set.of(
+                AppointmentStatus.CHECKED_IN, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW));
+        map.put(AppointmentStatus.CHECKED_IN, Set.of(AppointmentStatus.COMPLETED));
+        map.put(AppointmentStatus.COMPLETED, Set.of());
+        map.put(AppointmentStatus.CANCELLED, Set.of());
+        map.put(AppointmentStatus.NO_SHOW, Set.of());
+        ALLOWED_TRANSITIONS = Map.copyOf(map);
+    }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> An immutable <code>EnumMap</code> declares every legal next status cleanly without messy nested <code>if</code> chains. Terminal states (<code>COMPLETED</code>, <code>CANCELLED</code>, <code>NO_SHOW</code>) map to empty sets so invalid transitions fail with HTTP <code>409</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">4. Gateway JWT &amp; Internal Route Filter — services/api-gateway/.../filter/JwtAuthFilter.java (L48–66)</div>
+  <pre class="code-snippet">        String path = exchange.getRequest().getURI().getPath();
+        if (path.startsWith("/internal/") || path.equals("/internal")) {
+            return writeError(exchange, HttpStatus.FORBIDDEN, "Internal endpoints are not exposed through the gateway");
+        }
+        if (isPublicPath(path)) {
+            return chain.filter(exchange);
+        }
+        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+            return writeError(exchange, HttpStatus.UNAUTHORIZED, "Missing or invalid Authorization header");
+        }
+        String token = authHeader.substring(BEARER_PREFIX.length());
+        if (!jwtUtil.isTokenValid(token)) {
+            return writeError(exchange, HttpStatus.UNAUTHORIZED, "Invalid or expired JWT token");
+        }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> First, any public call targeting <code>/internal/**</code> is rejected immediately with <code>403</code>. Public auth/health paths pass through; every other route must present a valid <code>Bearer</code> JWT or get a standard JSON <code>401</code> before ever reaching downstream services.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">5. After-Commit Event Publisher — services/scheduling-service/.../messaging/AppointmentEventPublisher.java (L25–42)</div>
+  <pre class="code-snippet">    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onAppointmentDomainEvent(AppointmentDomainEvent event) {
+        String correlationId = MDC.get(Headers.CORRELATION_ID_MDC_KEY);
+        try {
+            if (correlationId != null &amp;&amp; !correlationId.isBlank()) {
+                rabbitTemplate.convertAndSend(RabbitConstants.EXCHANGE_NAME, event.routingKey(),
+                        event.payload(), message -&gt; {
+                            message.getMessageProperties().setHeader(Headers.CORRELATION_ID_HEADER, correlationId);
+                            return message;
+                        });
+            } else {
+                rabbitTemplate.convertAndSend(RabbitConstants.EXCHANGE_NAME, event.routingKey(), event.payload());
+            }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Spring holds this listener until MySQL commits the booking/completion transaction. It also copies <code>X-Correlation-Id</code> from the thread's log context (<code>MDC</code>) into RabbitMQ message headers so Billing/Notification logs share the same trace ID.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">6. Idempotent Invoice Consumer — services/billing-service/.../service/InvoiceCreationService.java (L63–73)</div>
+  <pre class="code-snippet">        if (processedEventRepository.existsById(event.eventId())) {
+            log.info("Duplicate event ignored by processed_events: eventId={}", event.eventId());
+            return;
+        }
+        if (invoiceRepository.findByAppointmentId(event.appointmentId()).isPresent()) {
+            log.info("Invoice already exists for appointmentId={}; recording eventId={}",
+                    event.appointmentId(), event.eventId());
+            processedEventRepository.save(new ProcessedEvent(event.eventId()));
+            return;
+        }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Even if RabbitMQ delivers the same <code>appointment.completed</code> message twice (same <code>eventId</code>) or triggers a retry with a new <code>eventId</code> for the same appointment, both guards short-circuit cleanly before creating a duplicate invoice.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">7. Billing Calculation &amp; Discount Cap — services/billing-service/.../service/InvoiceService.java (L204–223)</div>
+  <pre class="code-snippet">        BigDecimal receptionistCap = fee.multiply(receptionistMaxDiscountPercent)
+                .divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        if (actor.role() == Role.RECEPTIONIST &amp;&amp; discount.compareTo(receptionistCap) &gt; 0) {
+            throw new AccessDeniedException("Receptionist discount cannot exceed ...");
+        }
+        BigDecimal tax = invoiceCreationService.calculateTax(fee, discount);
+        BigDecimal total = fee.subtract(discount).add(tax).setScale(2, RoundingMode.HALF_UP);</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> All currency math uses exact <code>BigDecimal</code> rounded to 2 decimal places (`HALF_UP`), never floating-point <code>double</code>. Receptionists exceeding 20% hit an <code>AccessDeniedException</code> (`403`); Admins bypass the cap and compute <code>total = fee - discount + tax</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">8. Invoice PDF Endpoint — services/billing-service/.../controller/InvoiceController.java (L65–76)</div>
+  <pre class="code-snippet">    public ResponseEntity&lt;byte[]&gt; downloadInvoicePdf(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        InvoicePdfFile pdf = invoiceService.generateInvoicePdf(id, actor);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename("invoice-" + pdf.invoiceNo() + ".pdf")
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(pdf.content());
+    }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Uses Spring's <code>@AuthenticationPrincipal</code> to pass the logged-in user into <code>generateInvoicePdf</code> (enforcing patient/doctor ownership checks), then returns raw OpenPDF bytes with <code>application/pdf</code> and an attachment filename header.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">9. Resilience4j Feign Gateway — services/scheduling-service/.../client/AuthDoctorGateway.java (L22–26, 66–71)</div>
+  <pre class="code-snippet">    @Retry(name = "authService")
+    @CircuitBreaker(name = "authService", fallbackMethod = "fallbackGetDoctor")
+    public AuthDoctorResponse getDoctor(Long doctorId) {
+        return authServiceClient.getDoctor(doctorId);
+    }
+    private &lt;T&gt; T handleFailure(String target, Throwable ex) {
+        if (ex instanceof ResourceNotFoundException rnf) { throw rnf; }
+        throw new ServiceUnavailableException("Auth service is temporarily unavailable...");
+    }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Retries transient errors first, then trips the circuit breaker if Auth stays unhealthy. Importantly, <code>404 ResourceNotFoundException</code> passes through honestly instead of pretending Auth is down; real outages map to HTTP <code>503</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">10. Frontend Auth Guard &amp; Interceptor — axiosClient.ts (L16–22) &amp; ProtectedRoute.tsx (L18–26)</div>
+  <pre class="code-snippet">// axiosClient.ts
+axiosClient.interceptors.request.use((config) =&gt; {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (token) { config.headers.Authorization = `Bearer ${token}`; }
+  return config;
+});
+// ProtectedRoute.tsx
+if (!isAuthenticated || !user) return &lt;Navigate to="/login" state={{ from: location }} replace /&gt;;
+if (allowedRoles &amp;&amp; !allowedRoles.includes(user.role)) return &lt;Navigate to="/unauthorized" replace /&gt;;
+return &lt;Outlet /&gt;;</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Every Axios API call automatically injects the JWT from <code>localStorage</code> (and redirects to <code>/login</code> on <code>401</code>). Before rendering protected pages, <code>ProtectedRoute</code> kicks unauthenticated users to <code>/login</code> and wrong roles to <code>/unauthorized</code>.</p>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Every microservice enforces <code>Controller -&gt; Service -&gt; Repository -&gt; Entity/DTO</code> boundaries with zero entities exposed over HTTP.</li>
+    <li>Double-booking protection spans <strong>DB</strong> (<code>uq_active_slot</code>), <strong>Service</strong> (<code>saveAndFlush</code> + catch), and <strong>GlobalExceptionHandler</strong> (<code>409</code>).</li>
+    <li>Inter-service Feign calls preserve real <code>404</code> errors while converting downstream outages into clean <code>503</code> responses.</li>
+  </ul>
+</div>
+
+<!-- SECTION 13 -->
+<h1 class="sec-title page-break">13. Security Explained</h1>
+
+<p>MediDesk applies <strong>defense in depth</strong>: a request is never trusted purely because it passed through the frontend or API Gateway.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:20%;">Security Layer</th><th style="width:36%;">Mechanism Used in MediDesk</th><th style="width:44%;">Attack / Risk Prevented</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>API Gateway</strong></td><td><code>JwtAuthFilter</code> validates HS256 JWT + expiry; explicitly returns <code>403</code> on <code>/internal/**</code>.</td><td>Blocks unauthenticated access, expired/forged tokens, and external probing of internal service endpoints.</td></tr>
+    <tr><td><strong>Microservices</strong></td><td>Stateless <code>JwtAuthenticationFilter</code> + <code>@PreAuthorize</code> in every service.</td><td>Prevents privilege escalation or trusting unverified internal traffic if a service port is reached directly.</td></tr>
+    <tr><td><strong>Object Ownership</strong></td><td><code>enforceReadAccess</code> / <code>enforceStatusTransitionRules</code> check <code>patientId</code> or <code>doctorId</code> from JWT user ID.</td><td>Stops <strong>IDOR</strong> (Insecure Direct Object Reference)—Patient A cannot read/cancel/download Patient B's records (`403`).</td></tr>
+    <tr><td><strong>Internal Token</strong></td><td><code>InternalTokenFilter</code> requires secret <code>X-Internal-Token</code> header on <code>/internal/**</code> (`ROLE_INTERNAL`).</td><td>Prevents random callers on the Docker network from pulling patient emails or invoice PDFs without the service token.</td></tr>
+    <tr><td><strong>Passwords &amp; Secrets</strong></td><td>BCrypt password hashing (`users.password_hash`); secrets injected via env vars (`.env.example` committed, `.env` gitignored).</td><td>Protects passwords if DB dumps leak; prevents hardcoded JWT/DB/SMTP credentials in Git.</td></tr>
+    <tr><td><strong>Input, SQL &amp; HTML</strong></td><td>Jakarta Bean Validation (`@Valid`), JPA parameterized queries, `HtmlUtils.htmlEscape` in email templates.</td><td>Stops SQL injection, negative money/discount exploits, and HTML injection inside invoice emails.</td></tr>
+    <tr><td><strong>CORS &amp; Token Trade-off</strong></td><td><code>GatewayConfig</code> restricts CORS origins (`5173`, `3000`); CSRF disabled (stateless Bearer API).</td><td>Prevents unknown websites from calling APIs. <em>Known trade-off:</em> JWT in <code>localStorage</code> is simple vs CSRF, though exposed to XSS if a script ran.</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Authentication</strong> checks who you are (login + JWT); <strong>Authorization</strong> checks role (<code>@PreAuthorize</code>) AND record ownership (IDOR prevention).</li>
+    <li><code>/internal/**</code> routes (<code>/internal/users/{id}/contact</code>, <code>/internal/invoices/{id}/pdf</code>) are blocked by the Gateway and require <code>X-Internal-Token</code>.</li>
+    <li>Be ready to state the JWT <code>localStorage</code> trade-off honestly: immune to CSRF, requires XSS hygiene, upgradeable to HttpOnly cookies later.</li>
+  </ul>
+</div>
