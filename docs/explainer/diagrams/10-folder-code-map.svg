@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" width="100%" role="img" aria-label="MediDesk Monorepo Folder and Layered Code Map">
+  <rect width="800" height="370" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Where to Find What: Repository &amp; Layered Code Map</text>
+
+  <!-- Col 1: Root & Shared -->
+  <rect x="20" y="50" width="235" height="295" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="20" y="50" width="235" height="28" rx="6" fill="#1E293B"/>
+  <text x="137" y="69" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">medidesk/ Monorepo</text>
+  <text x="32" y="98" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F766E">pom.xml + mvnw.cmd</text>
+  <text x="32" y="114" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Root Maven aggregator (Java 21)</text>
+  <text x="32" y="138" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F766E">common/</text>
+  <text x="32" y="154" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">JwtUtil, ErrorResponse, Role,</text>
+  <text x="32" y="169" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Appointment/Invoice Event DTOs</text>
+  <text x="32" y="193" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F766E">services/</text>
+  <text x="32" y="209" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">api-gateway, auth-service,</text>
+  <text x="32" y="224" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">scheduling, billing, notification</text>
+  <text x="32" y="248" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F766E">docker/</text>
+  <text x="32" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">docker-compose.yml + 01-init.sql</text>
+  <text x="32" y="288" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#0F766E">docs/ + .env.example</text>
+  <text x="32" y="304" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Postman collections, architecture,</text>
+  <text x="32" y="319" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">ER diagrams &amp; explainer PDF</text>
+
+  <!-- Col 2: Backend Service Layers -->
+  <rect x="275" y="50" width="255" height="295" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="275" y="50" width="255" height="28" rx="6" fill="#0F766E"/>
+  <text x="402" y="69" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Each Backend Service</text>
+  <text x="288" y="98" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">controller/</text>
+  <text x="372" y="98" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">HTTP routes, @Valid, @PreAuthorize</text>
+  <text x="288" y="122" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">service/</text>
+  <text x="372" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Rules, ownership, @Transactional</text>
+  <text x="288" y="146" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">repository/</text>
+  <text x="372" y="146" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Spring Data JPA queries</text>
+  <text x="288" y="170" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">entity/ &amp; dto/</text>
+  <text x="372" y="170" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">DB entities vs request/response</text>
+  <text x="288" y="194" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">client/</text>
+  <text x="372" y="194" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Feign + Resilience4j gateways</text>
+  <text x="288" y="218" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">messaging/</text>
+  <text x="372" y="218" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">AFTER_COMMIT pub / listeners</text>
+  <text x="288" y="242" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">security/</text>
+  <text x="372" y="242" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Jwt, CorrelationId, InternalToken</text>
+  <text x="288" y="266" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#134E4A">exception/</text>
+  <text x="372" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">@RestControllerAdvice handler</text>
+  <text x="288" y="294" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#0F766E">resources/db/migration/</text>
+  <text x="288" y="310" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Flyway V1__init.sql &amp; V2__*.sql</text>
+
+  <!-- Col 3: Frontend React App -->
+  <rect x="550" y="50" width="230" height="295" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+  <rect x="550" y="50" width="230" height="28" rx="6" fill="#4F46E5"/>
+  <text x="665" y="69" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">frontend/src/</text>
+  <text x="563" y="98" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">api/</text>
+  <text x="635" y="98" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">axiosClient, billingApi...</text>
+  <text x="563" y="122" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">auth/</text>
+  <text x="635" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">AuthContext, ProtectedRoute</text>
+  <text x="563" y="146" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">routes/</text>
+  <text x="635" y="146" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">AppRoutes role mapping</text>
+  <text x="563" y="170" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">features/</text>
+  <text x="563" y="186" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">booking, appointments, doctor,</text>
+  <text x="563" y="201" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">billing, dashboard, admin</text>
+  <text x="563" y="225" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">components/</text>
+  <text x="563" y="241" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">AppLayout, StatusBadge, Toasts</text>
+  <text x="563" y="265" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">theme/ + styles/theme.css</text>
+  <text x="563" y="281" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">Light/Dark CSS tokens &amp; charts</text>
+  <text x="563" y="305" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#312E81">types/ &amp; utils/</text>
+  <text x="563" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">TS DTO interfaces + fileDownload</text>
+</svg>

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 620" width="100%" role="img" aria-label="MediDesk Database ER Diagram across 4 Databases">
+  <defs>
+    <marker id="er-fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="er-ref" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+  <rect width="800" height="620" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="26" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">MediDesk Database-per-Service ER Diagram (Exact Flyway Tables)</text>
+
+  <!-- auth_db Zone -->
+  <rect x="18" y="42" width="375" height="232" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="30" y="61" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#134E4A">auth_db (auth-service)</text>
+
+  <rect x="30" y="72" width="160" height="92" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
+  <rect x="30" y="72" width="160" height="22" rx="4" fill="#0F766E"/>
+  <text x="110" y="87" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">users</text>
+  <text x="38" y="108" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F172A">id PK | email UNIQUE</text>
+  <text x="38" y="124" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">full_name | password_hash</text>
+  <text x="38" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">role ENUM | phone | active</text>
+  <text x="38" y="156" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">created_at</text>
+
+  <rect x="218" y="72" width="162" height="82" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
+  <rect x="218" y="72" width="162" height="22" rx="4" fill="#0F766E"/>
+  <text x="299" y="87" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">patients</text>
+  <text x="226" y="108" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F172A">id PK | user_id FK,UQ</text>
+  <text x="226" y="124" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">date_of_birth | gender</text>
+  <text x="226" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">emergency_contact</text>
+
+  <rect x="218" y="168" width="162" height="94" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
+  <rect x="218" y="168" width="162" height="22" rx="4" fill="#0F766E"/>
+  <text x="299" y="183" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">doctors</text>
+  <text x="226" y="204" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F172A">id PK | user_id FK,UQ</text>
+  <text x="226" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">specialization (IDX)</text>
+  <text x="226" y="236" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">consultation_fee DECIMAL</text>
+  <text x="226" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">qualification | active</text>
+
+  <line x1="190" y1="108" x2="216" y2="108" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#er-fk)"/>
+  <path d="M 190 135 L 204 135 L 204 205 L 216 205" fill="none" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#er-fk)"/>
+
+  <!-- notification_db Zone -->
+  <rect x="415" y="42" width="367" height="232" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+  <text x="427" y="61" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#064E3B">notification_db (notification-service)</text>
+
+  <rect x="445" y="84" width="305" height="160" rx="6" fill="#FFFFFF" stroke="#047857"/>
+  <rect x="445" y="84" width="305" height="24" rx="4" fill="#047857"/>
+  <text x="597" y="100" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">notifications (V1 + V2)</text>
+  <text x="457" y="124" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#0F172A">id PK | event_id VARCHAR(40) UNIQUE</text>
+  <text x="457" y="142" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">invoice_id BIGINT | recipient_user_id BIGINT</text>
+  <text x="457" y="160" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">recipient_email | type (BOOKED, INVOICE_CREATED...)</text>
+  <text x="457" y="178" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#065F46">idempotency_key VARCHAR(80) UNIQUE (V2)</text>
+  <text x="457" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">subject | status ENUM(PENDING, SENT, FAILED)</text>
+  <text x="457" y="214" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">error_message | created_at | sent_at</text>
+  <text x="457" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748B">Logical link only: recipient_user_id → auth_db.users(id)</text>
+
+  <line x1="445" y1="140" x2="192" y2="95" stroke="#64748B" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#er-ref)"/>
+
+  <!-- scheduling_db Zone -->
+  <rect x="18" y="295" width="375" height="275" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="30" y="314" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">scheduling_db (scheduling-service)</text>
+
+  <rect x="30" y="325" width="165" height="72" rx="6" fill="#FFFFFF" stroke="#1D4ED8"/>
+  <rect x="30" y="325" width="165" height="20" rx="4" fill="#1D4ED8"/>
+  <text x="112" y="339" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">doctor_availability</text>
+  <text x="37" y="359" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">id PK | doctor_id (logical)</text>
+  <text x="37" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">day_of_week | start | end</text>
+  <text x="37" y="389" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">slot_minutes (UQ doc,day,start)</text>
+
+  <rect x="30" y="408" width="165" height="62" rx="6" fill="#FFFFFF" stroke="#1D4ED8"/>
+  <rect x="30" y="408" width="165" height="20" rx="4" fill="#1D4ED8"/>
+  <text x="112" y="422" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">doctor_leaves</text>
+  <text x="37" y="442" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">id PK | doctor_id | reason</text>
+  <text x="37" y="457" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">leave_date (UQ doc,date)</text>
+
+  <rect x="208" y="325" width="174" height="145" rx="6" fill="#FFFFFF" stroke="#1D4ED8"/>
+  <rect x="208" y="325" width="174" height="20" rx="4" fill="#1D4ED8"/>
+  <text x="295" y="339" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">appointments</text>
+  <text x="215" y="359" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">id PK | appointment_no UQ</text>
+  <text x="215" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">doctor_id | patient_id</text>
+  <text x="215" y="389" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">slot_start | slot_end | status</text>
+  <text x="215" y="404" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1E3A8A">fee_snapshot DECIMAL(10,2)</text>
+  <text x="215" y="419" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">booked_by | version (@Version)</text>
+  <text x="215" y="434" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#BE123C">slot_lock GENERATED</text>
+  <text x="215" y="449" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#BE123C">UNIQUE uq_active_slot</text>
+
+  <rect x="30" y="482" width="352" height="76" rx="6" fill="#FFFFFF" stroke="#1D4ED8"/>
+  <rect x="30" y="482" width="352" height="20" rx="4" fill="#1D4ED8"/>
+  <text x="206" y="496" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">appointment_status_history</text>
+  <text x="40" y="516" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">id PK | appointment_id FK → appointments(id)</text>
+  <text x="40" y="532" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">old_status | new_status | changed_by | note | changed_at</text>
+  <line x1="295" y1="470" x2="295" y2="480" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#er-fk)"/>
+
+  <!-- billing_db Zone -->
+  <rect x="415" y="295" width="367" height="275" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+  <text x="427" y="314" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#78350F">billing_db (billing-service)</text>
+
+  <rect x="427" y="325" width="215" height="156" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="427" y="325" width="215" height="20" rx="4" fill="#B45309"/>
+  <text x="534" y="339" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">invoices (V1 + V2)</text>
+  <text x="435" y="359" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">id PK | invoice_no UQ</text>
+  <text x="435" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#B45309">appointment_id UNIQUE</text>
+  <text x="435" y="389" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">patient_id | doctor_id</text>
+  <text x="435" y="404" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F766E">V2: patient_name, doctor_name,</text>
+  <text x="435" y="418" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F766E">specialization, appt_no, slot_start</text>
+  <text x="435" y="434" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">fee | discount | tax | total DECIMAL</text>
+  <text x="435" y="449" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">status | discount_approved_by</text>
+  <text x="435" y="464" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">issued_at | version (@Version)</text>
+
+  <rect x="652" y="325" width="120" height="86" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="652" y="325" width="120" height="20" rx="4" fill="#B45309"/>
+  <text x="712" y="339" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">processed_events</text>
+  <text x="659" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">event_id PK</text>
+  <text x="659" y="378" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">processed_at</text>
+  <text x="659" y="396" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#78350F">Idempotency table</text>
+
+  <rect x="427" y="492" width="345" height="66" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <rect x="427" y="492" width="345" height="20" rx="4" fill="#B45309"/>
+  <text x="599" y="506" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">payments</text>
+  <text x="437" y="526" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#0F172A">id PK | invoice_id FK → invoices(id) | amount DECIMAL (&gt;0)</text>
+  <text x="437" y="542" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#334155">method ENUM(CASH, CARD, UPI) | transaction_ref | received_by | paid_at</text>
+
+  <line x1="534" y1="481" x2="534" y2="490" stroke="#B45309" stroke-width="1.6" marker-end="url(#er-fk)"/>
+  <line x1="427" y1="370" x2="384" y2="370" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#er-ref)"/>
+  <line x1="295" y1="325" x2="295" y2="264" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#er-ref)"/>
+
+  <!-- Legend -->
+  <text x="400" y="600" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Solid lines = real SQL FOREIGN KEY inside the same database. Dashed lines = logical ID references across separate databases (zero cross-DB joins).</text>
+</svg>

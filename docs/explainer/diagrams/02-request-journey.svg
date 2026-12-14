@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="100%" role="img" aria-label="MediDesk HTTP Request Journey">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arr-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="800" height="320" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">End-to-End Request Journey (Browser to MySQL and Back)</text>
+
+  <!-- Step boxes -->
+  <rect x="20" y="65" width="125" height="115" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+  <text x="82" y="88" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#312E81">1. React Browser</text>
+  <text x="82" y="109" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#3730A3">axiosClient attaches</text>
+  <text x="82" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#3730A3">Bearer JWT from</text>
+  <text x="82" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#3730A3">localStorage</text>
+  <text x="82" y="164" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#4338CA">→ :8080/api/...</text>
+
+  <rect x="175" y="65" width="145" height="115" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="247" y="88" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#134E4A">2. API Gateway</text>
+  <text x="247" y="109" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#0F766E">CorrelationIdFilter</text>
+  <text x="247" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#0F766E">(sets X-Correlation-Id)</text>
+  <text x="247" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#0F766E">JwtAuthFilter verifies</text>
+  <text x="247" y="160" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#0F766E">signature + expiry</text>
+
+  <rect x="350" y="65" width="145" height="115" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="422" y="88" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">3. Filter + Controller</text>
+  <text x="422" y="109" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">Re-validates JWT</text>
+  <text x="422" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">(defense in depth)</text>
+  <text x="422" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">@PreAuthorize check</text>
+  <text x="422" y="160" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">@Valid DTO input</text>
+
+  <rect x="525" y="65" width="130" height="115" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="590" y="88" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#78350F">4. Service Layer</text>
+  <text x="590" y="109" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">Business rules &amp;</text>
+  <text x="590" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">ownership check</text>
+  <text x="590" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">@Transactional</text>
+  <text x="590" y="160" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">Feign (if needed)</text>
+
+  <rect x="685" y="65" width="95" height="115" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+  <text x="732" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">5. JPA &amp;</text>
+  <text x="732" y="110" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">MySQL 8</text>
+  <text x="732" y="132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1E40AF">Repository</text>
+  <text x="732" y="149" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1E40AF">reads/writes</text>
+  <text x="732" y="166" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#1E40AF">service DB</text>
+
+  <!-- Forward arrows -->
+  <line x1="145" y1="122" x2="173" y2="122" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="320" y1="122" x2="348" y2="122" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="495" y1="122" x2="523" y2="122" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="655" y1="122" x2="683" y2="122" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Return path -->
+  <path d="M 732 180 L 732 238 L 82 238 L 82 183" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arr-ret)"/>
+  <rect x="200" y="216" width="405" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="402" y="232" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#1E293B">Response DTO (JSON) or ErrorResponse + X-Correlation-Id header</text>
+  <text x="402" y="247" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">GlobalExceptionHandler maps errors to 400 / 401 / 403 / 404 / 409 / 429 / 503</text>
+
+  <text x="400" y="290" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">Note: Axios response interceptor automatically clears token and redirects to /login on HTTP 401.</text>
+</svg>

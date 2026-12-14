@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 350" width="100%" role="img" aria-label="Appointment Status State Diagram">
+  <defs>
+    <marker id="st-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="st-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#BE123C"/>
+    </marker>
+  </defs>
+  <rect width="800" height="350" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Workflow 9d: AppointmentStatusPolicy State Machine &amp; Allowed Roles</text>
+
+  <!-- Main Happy Path Nodes -->
+  <rect x="30" y="80" width="125" height="58" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="92" y="105" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#312E81">BOOKED</text>
+  <text x="92" y="124" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#4338CA">slot_lock active</text>
+
+  <rect x="225" y="80" width="135" height="58" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+  <text x="292" y="105" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#134E4A">CONFIRMED</text>
+  <text x="292" y="124" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F766E">slot_lock active</text>
+
+  <rect x="430" y="80" width="135" height="58" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="497" y="105" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#78350F">CHECKED_IN</text>
+  <text x="497" y="124" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#92400E">slot_lock active</text>
+
+  <rect x="635" y="80" width="135" height="58" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="2.2"/>
+  <text x="702" y="105" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#064E3B">COMPLETED</text>
+  <text x="702" y="124" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#065F46">Triggers invoice event</text>
+
+  <!-- Terminal Branch Nodes -->
+  <rect x="130" y="218" width="150" height="58" rx="8" fill="#FFF1F2" stroke="#BE123C" stroke-width="2"/>
+  <text x="205" y="242" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#9F1239">CANCELLED</text>
+  <text x="205" y="261" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#BE123C">slot_lock = NULL (slot freed)</text>
+
+  <rect x="355" y="218" width="175" height="58" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+  <text x="442" y="242" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1E293B">NO_SHOW</text>
+  <text x="442" y="261" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Only after slot_end passes</text>
+
+  <!-- Transitions -->
+  <line x1="155" y1="109" x2="223" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#st-arr)"/>
+  <text x="189" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#134E4A">RECEP /</text>
+  <text x="189" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#134E4A">ADMIN</text>
+
+  <line x1="360" y1="109" x2="428" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#st-arr)"/>
+  <text x="394" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#134E4A">RECEP /</text>
+  <text x="394" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#134E4A">ADMIN</text>
+
+  <line x1="565" y1="109" x2="633" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#st-arr)"/>
+  <text x="599" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#047857">DOCTOR /</text>
+  <text x="599" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#047857">ADMIN</text>
+
+  <!-- Cancel arrows -->
+  <path d="M 92 138 L 92 247 L 128 247" fill="none" stroke="#BE123C" stroke-width="1.8" marker-end="url(#st-red)"/>
+  <path d="M 270 138 L 245 216" fill="none" stroke="#BE123C" stroke-width="1.8" marker-end="url(#st-red)"/>
+  <text x="155" y="192" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#9F1239">PATIENT (2h+ before) or</text>
+  <text x="155" y="206" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#9F1239">DOCTOR / RECEP / ADMIN</text>
+
+  <!-- No-show arrow -->
+  <path d="M 325 138 L 415 216" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#st-arr)"/>
+  <text x="435" y="185" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#334155">DOCTOR / RECEP / ADMIN</text>
+  <text x="435" y="199" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">(now &gt; slotEnd)</text>
+
+  <!-- Footer Note -->
+  <rect x="30" y="295" width="740" height="40" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="400" y="313" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">Terminal states (COMPLETED, CANCELLED, NO_SHOW) allow zero further transitions.</text>
+  <text x="400" y="328" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Every status change writes a row to appointment_status_history inside the same @Transactional block.</text>
+</svg>

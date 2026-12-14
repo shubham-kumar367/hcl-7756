@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" width="100%" role="img" aria-label="JWT Registration and Login Sequence">
+  <defs>
+    <marker id="s-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="s-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="800" height="370" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Workflow 9a: Registration &amp; Login (JWT Journey)</text>
+
+  <!-- Lifelines -->
+  <rect x="35" y="48" width="120" height="36" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.6"/>
+  <text x="95" y="71" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#312E81">React Frontend</text>
+  <line x1="95" y1="84" x2="95" y2="345" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="215" y="48" width="125" height="36" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="277" y="71" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#134E4A">API Gateway</text>
+  <line x1="277" y1="84" x2="277" y2="345" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="405" y="48" width="145" height="36" rx="6" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="477" y="71" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">AuthController/Svc</text>
+  <line x1="477" y1="84" x2="477" y2="345" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="615" y="48" width="135" height="36" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="682" y="71" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">auth_db (MySQL)</text>
+  <line x1="682" y1="84" x2="682" y2="345" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <!-- Steps -->
+  <line x1="95" y1="112" x2="275" y2="112" stroke="#0F766E" stroke-width="1.8" marker-end="url(#s-arr)"/>
+  <text x="186" y="105" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">1. POST /api/auth/login</text>
+
+  <line x1="277" y1="142" x2="475" y2="142" stroke="#0F766E" stroke-width="1.8" marker-end="url(#s-arr)"/>
+  <text x="377" y="135" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">2. Public path bypasses JWT; adds corrId</text>
+
+  <line x1="477" y1="172" x2="680" y2="172" stroke="#0F766E" stroke-width="1.8" marker-end="url(#s-arr)"/>
+  <text x="579" y="165" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">3. findByEmail(email) in users</text>
+
+  <line x1="682" y1="200" x2="479" y2="200" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-ret)"/>
+  <text x="579" y="193" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">4. User row (passwordHash, role, active)</text>
+
+  <rect x="382" y="214" width="190" height="42" rx="5" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="477" y="232" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#78350F">5. BCrypt matches +</text>
+  <text x="477" y="248" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">JwtUtil.generateToken(sub, role)</text>
+
+  <line x1="477" y1="276" x2="97" y2="276" stroke="#475569" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#s-ret)"/>
+  <text x="287" y="269" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">6. 200 OK { accessToken, expiresIn, user }</text>
+
+  <rect x="20" y="294" width="210" height="40" rx="5" fill="#EEF2FF" stroke="#4F46E5"/>
+  <text x="125" y="311" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#312E81">7. Save medidesk_token</text>
+  <text x="125" y="326" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#3730A3">Sent in Authorization: Bearer ...</text>
+</svg>
