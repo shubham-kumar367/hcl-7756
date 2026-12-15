@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="100%" role="img" aria-label="Doctor Search, Slot Generation, and Booking with Conflict Sequence">
+  <defs>
+    <marker id="b-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="b-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="b-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#BE123C"/>
+    </marker>
+  </defs>
+  <rect width="800" height="470" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Workflows 9b &amp; 9c: Slot Search &amp; Concurrent Booking (409 Conflict)</text>
+
+  <!-- Lifelines -->
+  <rect x="20" y="48" width="115" height="36" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+  <text x="77" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#312E81">Patient A &amp; B</text>
+  <line x1="77" y1="84" x2="77" y2="445" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="170" y="48" width="145" height="36" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="242" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#134E4A">Gateway → Scheduling</text>
+  <line x1="242" y1="84" x2="242" y2="445" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="360" y="48" width="140" height="36" rx="6" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="430" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Auth (Feign + CB)</text>
+  <line x1="430" y1="84" x2="430" y2="445" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="540" y="48" width="115" height="36" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="597" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1E3A8A">scheduling_db</text>
+  <line x1="597" y1="84" x2="597" y2="445" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <rect x="680" y="48" width="100" height="36" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+  <text x="730" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#78350F">RabbitMQ</text>
+  <line x1="730" y1="84" x2="730" y2="445" stroke="#94A3B8" stroke-dasharray="5 4"/>
+
+  <!-- Part 1: Slot Discovery -->
+  <line x1="77" y1="108" x2="240" y2="108" stroke="#0F766E" stroke-width="1.7" marker-end="url(#b-arr)"/>
+  <text x="158" y="101" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#0F172A">GET /api/doctors/{id}/slots?date=</text>
+  <line x1="242" y1="130" x2="595" y2="130" stroke="#0F766E" stroke-width="1.6" marker-end="url(#b-arr)"/>
+  <text x="418" y="123" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Read availability, leaves, active bookings → compute free slots</text>
+  <line x1="242" y1="150" x2="79" y2="150" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#b-ret)"/>
+  <text x="158" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">200 OK [SlotResponse list]</text>
+
+  <!-- Part 2: Concurrent Booking -->
+  <rect x="18" y="168" width="762" height="150" rx="6" fill="#F0FDFA" stroke="#99F6E4" fill-opacity="0.4"/>
+  <text x="30" y="185" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#134E4A">Concurrent Request 1 (Patient A wins)</text>
+
+  <line x1="77" y1="205" x2="240" y2="205" stroke="#0F766E" stroke-width="1.8" marker-end="url(#b-arr)"/>
+  <text x="158" y="198" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#0F172A">POST /api/appointments</text>
+
+  <line x1="242" y1="228" x2="428" y2="228" stroke="#0F766E" stroke-width="1.7" marker-end="url(#b-arr)"/>
+  <text x="336" y="221" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#134E4A">Verify doctor + fee (503 if down)</text>
+
+  <line x1="242" y1="254" x2="595" y2="254" stroke="#0F766E" stroke-width="1.8" marker-end="url(#b-arr)"/>
+  <text x="418" y="247" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1E3A8A">INSERT appointment (fee_snapshot, slot_lock) + status_history</text>
+
+  <line x1="597" y1="278" x2="244" y2="278" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#b-ret)"/>
+  <text x="418" y="271" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#047857">TX Committed (uq_active_slot succeeds)</text>
+
+  <line x1="242" y1="302" x2="728" y2="302" stroke="#B45309" stroke-width="1.8" marker-end="url(#b-arr)"/>
+  <text x="485" y="295" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#92400E">AFTER_COMMIT → publish appointment.booked</text>
+
+  <line x1="242" y1="312" x2="79" y2="312" stroke="#0F766E" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#b-ret)"/>
+  <text x="158" y="308" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857">201 Created</text>
+
+  <!-- Part 3: Conflict -->
+  <rect x="18" y="328" width="762" height="118" rx="6" fill="#FFF1F2" stroke="#FECDD3" fill-opacity="0.5"/>
+  <text x="30" y="346" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9F1239">Simultaneous Request 2 (Patient B hits DB guard)</text>
+
+  <line x1="77" y1="366" x2="240" y2="366" stroke="#BE123C" stroke-width="1.8" marker-end="url(#b-err)"/>
+  <text x="158" y="359" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#9F1239">POST /api/appointments (same slot)</text>
+
+  <line x1="242" y1="392" x2="595" y2="392" stroke="#BE123C" stroke-width="1.8" marker-end="url(#b-err)"/>
+  <text x="418" y="385" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#9F1239">INSERT duplicate slot_lock → MySQL throws DuplicateKey / DataIntegrityViolation</text>
+
+  <line x1="242" y1="425" x2="79" y2="425" stroke="#BE123C" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#b-err)"/>
+  <text x="158" y="418" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#BE123C">409 Conflict (SlotAlreadyBookedException)</text>
+</svg>

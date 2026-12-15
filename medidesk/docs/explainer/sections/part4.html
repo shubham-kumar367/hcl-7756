@@ -1,0 +1,143 @@
+<!-- SECTION 14 -->
+<h1 class="sec-title page-break">14. Testing Strategy &amp; Verified Results</h1>
+
+<p>MediDesk does not rely on manual clicking alone. Every critical invariant—concurrency locks, status transitions, resilience fallbacks, idempotent RabbitMQ consumption, internal tokens, PDF generation, and UI blob downloads—has automated tests that actually ran and passed.</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 11 — MediDesk Test Pyramid &amp; Observed Pass Counts</div>
+  <img src="diagrams/11-test-pyramid.svg" alt="MediDesk Test Pyramid" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> The pyramid on the left groups tests from fast unit tests at the base up to Docker-backed Testcontainers and manual Postman collections at the top; the card on the right lists exact per-module results observed in this workspace.</div>
+  <div class="diagram-explain">
+    Running <code>.\mvnw.cmd test</code> executes all <strong>133 backend tests</strong> across 6 Java modules (with Docker Desktop running for Testcontainers), and <code>npm test</code> in <code>frontend/</code> runs <strong>4 Vitest UI tests</strong>—a total of <strong>137 passing tests with zero skipped assertions</strong>. All 4 Postman collections under <code>docs/postman/</code> add manual end-to-end API verification with pre-configured environment variables. Note: live browser screenshots were omitted in this guide because the 6 app Docker containers were stopped to keep this documentation pass non-intrusive and free Docker RAM for Testcontainers.
+  </div>
+</div>
+
+<h2>What Each Key Test Proves</h2>
+<table>
+  <thead>
+    <tr><th style="width:28%;">Test Class / File</th><th style="width:20%;">Type &amp; Count</th><th style="width:52%;">Exact Behavior Verified</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>JwtUtilTest</code> (<code>common</code>)</td><td>Unit (<code>4/4</code>)</td><td>Validates HS256 JWT generation, role/userId parsing, and rejection of tampered or expired tokens.</td></tr>
+    <tr><td><code>AppointmentConcurrencyTest</code></td><td>MySQL 8 Testcontainer (<code>2/2</code>)</td><td>Fires <strong>10 simultaneous threads</strong> via <code>ExecutorService</code> + <code>CountDownLatch</code> at the same slot: asserts <strong>1 succeeds, 9 throw <code>SlotAlreadyBookedException</code> (<code>409</code>)</strong>, and cancelling frees the slot for re-booking.</td></tr>
+    <tr><td><code>AppointmentStatusPolicyTest</code> &amp; <code>SlotServiceTest</code></td><td>Unit (<code>2/2</code>, <code>6/6</code>)</td><td>Proves allowed/rejected state jumps, weekly slot slicing, leave exclusions, and existing-booking filtering.</td></tr>
+    <tr><td><code>AuthDoctorGatewayResilienceTest</code> &amp; <code>BillingPdfGatewayResilienceTest</code></td><td>Spring + Resilience4j (<code>2/2</code>, <code>2/2</code>)</td><td>Proves retries run inside the circuit breaker, <code>404</code> passes through directly, and Auth/Billing outages trip the breaker to return HTTP <code>503</code>.</td></tr>
+    <tr><td><code>BillingMessagingIntegrationTest</code></td><td>MySQL 8 + RabbitMQ Testcontainers (<code>2/2</code>)</td><td>Publishes duplicate <code>appointment.completed</code> events with the same <code>eventId</code> and proves strictly <strong>1 invoice row</strong> exists; sends malformed JSON and verifies routing to <code>billing.appointment.completed.dlq</code>.</td></tr>
+    <tr><td><code>InvoicePdfServiceTest</code> &amp; <code>InvoiceControllerTest</code></td><td>Unit &amp; MockMvc (<code>3/3</code>, <code>12/12</code>)</td><td>Checks <code>%PDF</code> output, <code>PAID</code> vs <code>PENDING</code> totals (<code>INR</code>), <code>"Not available"</code> fallback on missing snapshots, plus <code>200</code>/<code>401</code>/<code>403</code>/<code>404</code>/<code>429</code> responses.</td></tr>
+    <tr><td><code>InternalUserControllerTest</code> &amp; <code>InternalInvoiceControllerTest</code></td><td>MockMvc (<code>4/4</code>, <code>3/3</code>)</td><td>Proves <code>/internal/**</code> rejects missing or invalid <code>X-Internal-Token</code> headers with HTTP <code>401</code> and succeeds with the shared token.</td></tr>
+    <tr><td><code>NotificationServiceTest</code> &amp; <code>NotificationEventListenerTest</code></td><td>Unit (<code>5/5</code>, <code>1/1</code>)</td><td>Verifies PDF-attached multipart email creation, duplicate suppression via <code>idempotencyKey</code>, toggle flags, and <code>FAILED</code> DB logging + DLQ rejection on mail errors.</td></tr>
+    <tr><td><code>InvoiceDownload.test.tsx</code></td><td>Vitest + RTL (<code>4/4</code>)</td><td>Mocks Axios to verify <code>responseType: 'blob'</code>, <code>URL.revokeObjectURL</code>, friendly <code>403</code>/network errors, and staff-only <em>Email me a copy</em> resend.</td></tr>
+  </tbody>
+</table>
+
+<h3>Commands to Run All Tests Locally</h3>
+<pre class="code-snippet">.\mvnw.cmd test                  # Runs all 133 backend tests (requires Docker Desktop for Testcontainers)
+Set-Location frontend; npm test; npm run build   # Runs 4 Vitest UI tests + TypeScript &amp; Vite build</pre>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>137 automated tests passed (133 backend + 4 frontend), 0 skipped</strong>—never claim tests pass unless you actually run them after your final code edit.</li>
+    <li><code>AppointmentConcurrencyTest</code> proves real MySQL 8 <code>slot_lock</code> behavior under 10 threads; H2 could not test MySQL generated columns accurately.</li>
+    <li><code>BillingMessagingIntegrationTest</code> proves real RabbitMQ duplicate-event idempotency and dead-letter queue behavior end to end.</li>
+  </ul>
+</div>
+
+<!-- SECTION 15 -->
+<h1 class="sec-title page-break">15. Deployment: Local Docker Compose &amp; AWS Plan</h1>
+
+<p>MediDesk is fully containerized for local single-command startup using <code>docker/docker-compose.yml</code>. Cloud hosting on AWS is documented here honestly as a <strong>planned target</strong>—no Terraform, ECS, or GitHub Actions YAML files exist in the repository today.</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 12 — Implemented Docker Compose vs. Planned AWS Cloud Architecture</div>
+  <img src="diagrams/12-docker-aws-deployment.svg" alt="Docker Compose and Planned AWS Deployment" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Solid teal left panel shows the 9 real containers defined in <code>docker/docker-compose.yml</code>; dashed gray right panel shows how each piece would map to AWS managed services in a future cloud rollout.</div>
+  <div class="diagram-explain">
+    Locally, <code>docker compose -f docker/docker-compose.yml up --build -d</code> builds multi-stage Docker images for the four services, the gateway, and Nginx-served React frontend alongside MySQL 8, RabbitMQ, and Mailpit. Docker Compose service DNS names (such as <code>http://auth-service:8081</code> and <code>mysql:3306</code>) replace Kubernetes or Eureka service discovery cleanly. Only ports <code>3000</code> (UI), <code>8080</code> (Gateway), <code>8081–8084</code> (for local Swagger inspection), <code>3307</code> (MySQL), <code>15672</code> (RabbitMQ UI), and <code>8025</code> (Mailpit UI) are mapped on the host. In a future AWS deployment (planned), the static React build would sit on S3 + CloudFront (or Vercel), containers on ECS Fargate or an EC2 Docker host behind an HTTPS Application Load Balancer, databases on Amazon RDS MySQL, RabbitMQ on Amazon MQ, and emails on Amazon SES.
+  </div>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Implemented today:</strong> 9-container <code>docker/docker-compose.yml</code> with MySQL healthchecks, Flyway auto-migrations, and JVM heap caps (<code>-Xmx256m</code>).</li>
+    <li><strong>Planned only:</strong> AWS ECS/RDS/Amazon MQ/SES and CI/CD pipelines—never imply in an interview that MediDesk is already live on AWS if it isn't.</li>
+    <li>Containerized startup needs a copied <code>.env</code> (from <code>.env.example</code>) so zero secrets are baked into Docker images.</li>
+  </ul>
+</div>
+
+<!-- SECTION 16 -->
+<h1 class="sec-title page-break">16. Real Challenges &amp; How They Were Solved</h1>
+
+<p>Interviewers can tell immediately if you actually debugged a system versus just copying a tutorial. Every challenge below came directly from building and testing this repository.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:24%;">Challenge Encountered</th><th style="width:36%;">Root Cause in MediDesk</th><th style="width:40%;">Exact Fix Applied (Verified in Repo)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>1. Rebooking Cancelled Slots</strong></td><td>A plain <code>UNIQUE(doctor_id, slot_start)</code> blocks re-booking even after a patient cancels.</td><td>Added MySQL stored generated column <code>slot_lock</code> returning <code>NULL</code> when <code>status='CANCELLED'</code> (since SQL allows multiple <code>NULL</code>s in a unique index).</td></tr>
+    <tr><td><strong>2. Resilience4j Aspect Ordering</strong></td><td>In <code>BillingPdfGatewayResilienceTest</code>, placing <code>CircuitBreaker</code> outer without explicit aspect order caused <code>Retry</code> and <code>CircuitBreaker</code> priority confusion (4 calls instead of 8).</td><td>Configured explicit Spring Boot 3 aspect orders (<code>circuit-breaker-aspect-order</code> &lt; <code>retry-aspect-order</code>) so retries run inside the breaker cleanly.</td></tr>
+    <tr><td><strong>3. Browser Couldn't Read PDF Filenames</strong></td><td>Browser Axios requests with <code>responseType: 'blob'</code> could not inspect <code>Content-Disposition</code> across CORS, and <code>403</code> error JSON arrived wrapped inside a <code>Blob</code>.</td><td>Added <code>HttpHeaders.CONTENT_DISPOSITION</code> to <code>GatewayConfig</code> CORS <code>exposedHeaders</code> and built <code>extractDownloadErrorMessage</code> in <code>fileDownload.ts</code> to await <code>blob.text()</code>.</td></tr>
+    <tr><td><strong>4. Self-Contained Invoice PDFs</strong></td><td>Original V1 <code>invoices</code> table only stored IDs, forcing Billing to depend synchronously on Auth during PDF rendering.</td><td>Extended <code>AppointmentEvent</code> and added Flyway <code>V2__add_invoice_snapshots.sql</code> (<code>patient_name</code>, <code>doctor_name</code>, <code>specialization</code>, <code>appointment_no</code>, <code>slot_start</code>) with <code>"Not available"</code> fallback.</td></tr>
+    <tr><td><strong>5. Flyway Checksum Errors on Seed Edits</strong></td><td>Editing an already-applied <code>V1__init.sql</code> migration breaks Flyway validation on existing databases.</td><td>Preserved <code>V1</code> untouched and created immutable follow-up migrations (e.g. <code>V2__update_admin_full_name.sql</code>).</td></tr>
+    <tr><td><strong>6. Testcontainers Memory Limits</strong></td><td>Docker Desktop VM (~3.68 GiB RAM) ran out of headroom when all 8 compose containers and Testcontainers ran simultaneously.</td><td>Capped container JVMs (<code>-Xmx256m</code>) in <code>docker-compose.yml</code> and documented stopping app containers before running Testcontainers.</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Talk about real debugging wins: <code>slot_lock</code> <code>NULL</code> semantics, Resilience4j aspect ordering, CORS <code>Content-Disposition</code>, and Blob JSON error parsing.</li>
+    <li>Always follow Flyway's golden rule: <strong>never edit an applied migration</strong>—append a <code>V2__</code> script instead.</li>
+    <li>Stopping app containers frees Docker VM memory for MySQL + RabbitMQ Testcontainers on a laptop.</li>
+  </ul>
+</div>
+
+<!-- SECTION 17 -->
+<h1 class="sec-title">17. Honest Limitations &amp; Future Improvements</h1>
+
+<p>Knowing your system's weaknesses is a senior-engineer trait. State these limits calmly before an interviewer discovers them.</p>
+
+<ul>
+  <li><strong>No Transactional Outbox Pattern (Event-Loss Window):</strong> <code>AppointmentEventPublisher</code> publishes inside <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code>. If the JVM crashes right after MySQL commits but before RabbitMQ receives the message, the event is lost. <em>Fix:</em> write events into an <code>outbox_events</code> table inside the same DB transaction and relay asynchronously.</li>
+  <li><strong>In-Memory Email Cooldown &amp; Un-Locked Cron Job:</strong> <code>InvoiceService.lastResendByInvoice</code> (<code>ConcurrentHashMap</code>) and <code>ReminderJob</code> (<code>@Scheduled</code>) work only on a single service instance. <em>Fix:</em> use Redis TTLs for cooldowns and <strong>ShedLock</strong> (or Quartz) so scaled instances don't send duplicate reminders.</li>
+  <li><strong>No Gateway Rate Limiting:</strong> <code>api-gateway</code> has no Redis/token-bucket rate limiter (<code>RequestRateLimiter</code>), leaving login and booking endpoints unthrottled under abuse.</li>
+  <li><strong>Missing Planned Endpoints (User CRUD, CSV Export, Refunds, Refresh Tokens):</strong> Only doctor CRUD exists in admin UI; reports return JSON only (no CSV); invoices allow full payment only (<code>PENDING -> PAID</code>, no partial payment or refund endpoint); JWTs use 1-hour expiry stored in <code>localStorage</code> without refresh-token rotation or an HttpOnly cookie.</li>
+</ul>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Pair every limitation with its exact engineering fix: <strong>AFTER_COMMIT -> Outbox</strong>, <strong>HashMap/Cron -> Redis + ShedLock</strong>, <strong>localStorage JWT -> HttpOnly cookie + refresh tokens</strong>.</li>
+    <li>Be upfront about skipped optional blueprint features: CSV export, Admin user CRUD, Invoice refunds, and AWS/CI manifests.</li>
+    <li>Frame limits as deliberate MVP scoping for one student rather than accidents.</li>
+  </ul>
+</div>
+
+<!-- SECTION 18 -->
+<h1 class="sec-title page-break">18. 5-Minute Live Demo Script</h1>
+
+<p>Before starting, ensure all 9 containers are up (<code>docker compose -f docker/docker-compose.yml up -d</code>) and open two browser tabs: <strong>MediDesk UI</strong> (<code>http://localhost:3000</code> or <code>:5173</code>) and <strong>Mailpit</strong> (<code>http://localhost:8025</code>). Demo accounts are configured in <code>.env.example</code> via <code>DEMO_USER_PASSWORD</code> (never hardcode real passwords).</p>
+
+<table>
+  <thead>
+    <tr><th style="width:12%;">Time</th><th style="width:26%;">Screen &amp; Demo Account</th><th style="width:32%;">Exact Clicks</th><th style="width:30%;">What to Say Out Loud</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>0:00–1:00</strong></td><td><code>/login</code> → <code>/doctors</code><br/>(<code>patient@medidesk.local</code>)</td><td>Log in as patient Rohan Verma; click <strong>Book Appointment</strong>, search doctors, pick tomorrow's open slot for Dr. Vikram Sharma, click <strong>Confirm Booking</strong>.</td><td>"Notice free slots are computed live from availability minus leaves and existing bookings. Confirming creates an appointment with <code>fee_snapshot</code> and protects the slot in MySQL."</td></tr>
+    <tr><td><strong>1:00–2:00</strong></td><td><code>/appointments</code><br/>(<code>reception@medidesk.local</code>)</td><td>Switch to Receptionist Priya Nair, filter appointments, click <strong>Confirm</strong> then <strong>Check In</strong> on Rohan's booking.</td><td>"Status transitions are enforced by <code>AppointmentStatusPolicy</code>. Patients cannot skip steps, and every state change writes an audit row."</td></tr>
+    <tr><td><strong>2:00–3:00</strong></td><td><code>/appointments/:id</code><br/>(<code>dr.sharma@medidesk.local</code>)</td><td>Switch to Dr. Sharma, open today's checked-in visit, click <strong>Complete Consultation</strong>.</td><td>"Only the assigned doctor or an admin can mark <code>COMPLETED</code>. That commits first, then emits <code>appointment.completed</code> via <code>AFTER_COMMIT</code> to RabbitMQ."</td></tr>
+    <tr><td><strong>3:00–4:15</strong></td><td><code>/invoices</code> &amp; <code>Mailpit :8025</code><br/>(<code>reception@medidesk.local</code>)</td><td>Open <strong>Invoices</strong>, view the auto-generated invoice, apply a 10% discount, record full <code>UPI</code> payment, click <strong>Download PDF</strong> and check Mailpit.</td><td>"Billing created one invoice idempotently using <code>BigDecimal</code>. Paying emits <code>invoice.paid</code>, so Notification fetches internal contact + PDF bytes and emails the receipt into Mailpit."</td></tr>
+    <tr><td><strong>4:15–5:00</strong></td><td><code>/dashboard</code> &amp; Theme Toggle<br/>(<code>admin@medidesk.local</code>)</td><td>Log in as Admin Shubham Kumar, show the Recharts revenue &amp; no-show charts, and toggle Light/Dark mode in the top navbar.</td><td>"Admin sees clinic-wide analytics, manages doctor fees without altering old invoices, and charts react live to Light/Dark CSS tokens."</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Test your seeded login credentials once 5 minutes before the interview using the env var configured in <code>.env.example</code>.</li>
+    <li>Keep <strong>Mailpit</strong> (<code>http://localhost:8025</code>) open in a second tab—watching the PDF receipt appear live impresses interviewers immediately.</li>
+    <li>Have one terminal ready to show <code>docker compose ps</code> or run <code>AppointmentConcurrencyTest</code> if asked for proof.</li>
+  </ul>
+</div>

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="100%" role="img" aria-label="MediDesk Big-Picture Microservices Architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+  <rect width="800" height="560" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">MediDesk High-Level Microservices Architecture</text>
+
+  <!-- Frontend -->
+  <rect x="25" y="55" width="150" height="72" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+  <text x="100" y="80" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#312E81">React + TS SPA</text>
+  <text x="100" y="99" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#4338CA">Vite :5173 / Nginx :3000</text>
+  <text x="100" y="116" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#4338CA">Axios + Bearer JWT</text>
+
+  <!-- API Gateway -->
+  <rect x="245" y="48" width="245" height="86" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+  <text x="367" y="73" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#134E4A">API Gateway (:8080)</text>
+  <text x="367" y="93" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0F766E">CORS + JwtAuthFilter + X-Correlation-Id</text>
+  <text x="367" y="111" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0F766E">Blocks /internal/** from public access</text>
+
+  <!-- Planned Gateway Rate Limit -->
+  <rect x="550" y="55" width="225" height="68" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="662" y="80" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#475569">Gateway Rate Limit (planned)</text>
+  <text x="662" y="99" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748B">Not implemented at gateway;</text>
+  <text x="662" y="114" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748B">resend cooldown is in Billing</text>
+
+  <line x1="175" y1="91" x2="243" y2="91" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="209" y="83" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">HTTP</text>
+  <line x1="490" y1="89" x2="548" y2="89" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-dashed)"/>
+
+  <!-- Microservices Row -->
+  <!-- Auth Service -->
+  <rect x="25" y="190" width="165" height="92" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="107" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Auth Service (:8081)</text>
+  <text x="107" y="233" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Users, JWT, BCrypt</text>
+  <text x="107" y="250" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Doctors &amp; Patients</text>
+  <text x="107" y="268" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F766E">/internal/doctors, patients, users</text>
+
+  <!-- Scheduling Service -->
+  <rect x="215" y="190" width="175" height="92" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="302" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Scheduling (:8082)</text>
+  <text x="302" y="233" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Availability, Leaves, Slots</text>
+  <text x="302" y="250" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Bookings &amp; Status History</text>
+  <text x="302" y="268" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F766E">slot_lock + ReminderJob</text>
+
+  <!-- Billing Service -->
+  <rect x="415" y="190" width="175" height="92" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="502" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Billing Service (:8083)</text>
+  <text x="502" y="233" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Invoices, Discounts, UPI</text>
+  <text x="502" y="250" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">OpenPDF Invoice PDFs</text>
+  <text x="502" y="268" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F766E">/internal/invoices/{id}/pdf</text>
+
+  <!-- Notification Service -->
+  <rect x="615" y="190" width="160" height="92" rx="8" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="695" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Notification (:8084)</text>
+  <text x="695" y="233" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">RabbitMQ Consumer</text>
+  <text x="695" y="250" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">HTML + PDF Emails</text>
+  <text x="695" y="268" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F766E">Idempotency key check</text>
+
+  <!-- Gateway to Services Lines -->
+  <line x1="290" y1="134" x2="115" y2="188" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="340" y1="134" x2="305" y2="188" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="400" y1="134" x2="495" y2="188" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="450" y1="134" x2="680" y2="188" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Internal Feign Calls -->
+  <path d="M 215 236 L 192 236" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <path d="M 502 190 L 502 162 L 135 162 L 135 188" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 695 190 L 695 150 L 85 150 L 85 188" fill="none" stroke="#0F766E" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+  <path d="M 615 236 L 592 236" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <rect x="235" y="143" width="235" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="352" y="158" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#134E4A">Feign + Resilience4j (X-Internal-Token)</text>
+
+  <!-- Databases Row -->
+  <rect x="42" y="315" width="130" height="52" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="107" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">auth_db</text>
+  <text x="107" y="356" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1E40AF">MySQL 8 (:3307)</text>
+
+  <rect x="237" y="315" width="130" height="52" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="302" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">scheduling_db</text>
+  <text x="302" y="356" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1E40AF">MySQL 8 (:3307)</text>
+
+  <rect x="437" y="315" width="130" height="52" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="502" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">billing_db</text>
+  <text x="502" y="356" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1E40AF">MySQL 8 (:3307)</text>
+
+  <rect x="630" y="315" width="130" height="52" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="695" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">notification_db</text>
+  <text x="695" y="356" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#1E40AF">MySQL 8 (:3307)</text>
+
+  <line x1="107" y1="282" x2="107" y2="313" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="302" y1="282" x2="302" y2="313" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="502" y1="282" x2="502" y2="313" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="695" y1="282" x2="695" y2="313" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- RabbitMQ -->
+  <rect x="212" y="405" width="366" height="72" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+  <text x="395" y="428" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#78350F">RabbitMQ (:5672 / Management UI :15672)</text>
+  <text x="395" y="447" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#92400E">Exchange: medidesk.events (Topic) + Manual ACK + Retry + DLQ</text>
+  <text x="395" y="464" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" fill="#92400E">appt.booked | cancelled | completed | reminder | invoice.created | paid</text>
+
+  <!-- Mailpit -->
+  <rect x="615" y="405" width="160" height="72" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="695" y="430" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#064E3B">Mailpit</text>
+  <text x="695" y="449" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#065F46">SMTP :1025</text>
+  <text x="695" y="466" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#065F46">Web Inbox :8025</text>
+
+  <!-- Planned Outbox -->
+  <rect x="25" y="405" width="165" height="72" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="107" y="428" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#475569">Outbox Table (planned)</text>
+  <text x="107" y="447" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748B">Currently uses</text>
+  <text x="107" y="463" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748B">AFTER_COMMIT publish</text>
+
+  <!-- Event lines around DBs -->
+  <path d="M 225 282 L 225 403" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <text x="200" y="392" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#B45309">Publish</text>
+
+  <path d="M 415 405 L 415 284" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <path d="M 580 282 L 580 403" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <path d="M 595 441 L 605 441 L 605 385 L 620 385 L 620 284" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <line x1="765" y1="282" x2="765" y2="403" stroke="#047857" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="740" y="392" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#047857">SMTP</text>
+
+  <!-- Legend -->
+  <rect x="25" y="495" width="750" height="48" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="45" y1="519" x2="80" y2="519" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="90" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">Sync REST / Gateway</text>
+  <line x1="230" y1="519" x2="265" y2="519" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="275" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0F766E">Internal Feign + CB</text>
+  <line x1="415" y1="519" x2="450" y2="519" stroke="#B45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="460" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#B45309">Async RabbitMQ Event</text>
+  <rect x="615" y="509" width="34" height="20" rx="4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="657" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748B">Planned (Not built)</text>
+</svg>

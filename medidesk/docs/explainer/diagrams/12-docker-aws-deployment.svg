@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" width="100%" role="img" aria-label="Docker Compose Implemented Deployment vs Planned AWS Deployment">
+  <defs>
+    <marker id="d-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="d-plan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+  <rect width="800" height="410" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Deployment: Implemented Docker Compose vs. Planned Cloud Target</text>
+
+  <!-- Left: Implemented Docker Compose -->
+  <rect x="18" y="48" width="470" height="335" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="32" y="70" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#134E4A">Implemented: docker/docker-compose.yml (9 Containers)</text>
+
+  <rect x="34" y="86" width="205" height="58" rx="6" fill="#EEF2FF" stroke="#4F46E5"/>
+  <text x="136" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#312E81">medidesk-frontend (:3000:80)</text>
+  <text x="136" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#4338CA">Nginx + React build (nginx.conf)</text>
+
+  <rect x="262" y="86" width="210" height="58" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="367" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#134E4A">medidesk-api-gateway (:8080)</text>
+  <text x="367" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0F766E">Public entry point + JWT</text>
+
+  <rect x="34" y="164" width="438" height="92" rx="6" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="253" y="185" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Spring Boot Microservices (Bridge Network)</text>
+  <text x="50" y="208" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">• auth-service (:8081)</text>
+  <text x="265" y="208" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">• scheduling-service (:8082)</text>
+  <text x="50" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">• billing-service (:8083)</text>
+  <text x="265" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#334155">• notification-service (:8084)</text>
+
+  <rect x="34" y="274" width="138" height="90" rx="6" fill="#EFF6FF" stroke="#1D4ED8"/>
+  <text x="103" y="296" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">MySQL 8 (:3307)</text>
+  <text x="103" y="315" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#1E40AF">4 DBs via 01-init.sql</text>
+  <text x="103" y="331" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#1E40AF">+ volume mysql-data</text>
+
+  <rect x="184" y="274" width="142" height="90" rx="6" fill="#FFFBEB" stroke="#B45309"/>
+  <text x="255" y="296" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#78350F">RabbitMQ</text>
+  <text x="255" y="315" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#92400E">AMQP :5672</text>
+  <text x="255" y="331" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#92400E">UI :15672</text>
+
+  <rect x="338" y="274" width="134" height="90" rx="6" fill="#ECFDF5" stroke="#047857"/>
+  <text x="405" y="296" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#064E3B">Mailpit</text>
+  <text x="405" y="315" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#065F46">SMTP :1025</text>
+  <text x="405" y="331" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#065F46">Inbox UI :8025</text>
+
+  <line x1="239" y1="115" x2="260" y2="115" stroke="#0F766E" stroke-width="1.8" marker-end="url(#d-arr)"/>
+  <line x1="367" y1="144" x2="367" y2="162" stroke="#0F766E" stroke-width="1.8" marker-end="url(#d-arr)"/>
+  <line x1="103" y1="256" x2="103" y2="272" stroke="#0F766E" stroke-width="1.8" marker-end="url(#d-arr)"/>
+  <line x1="255" y1="256" x2="255" y2="272" stroke="#0F766E" stroke-width="1.8" marker-end="url(#d-arr)"/>
+  <line x1="405" y1="256" x2="405" y2="272" stroke="#0F766E" stroke-width="1.8" marker-end="url(#d-arr)"/>
+
+  <!-- Right: Planned AWS Cloud Target -->
+  <rect x="510" y="48" width="272" height="335" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="646" y="70" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#475569">AWS Cloud Plan (planned — not built)</text>
+
+  <rect x="532" y="90" width="228" height="52" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-dasharray="5 4"/>
+  <text x="646" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#334155">S3 + CloudFront / Vercel (planned)</text>
+  <text x="646" y="129" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748B">Static React SPA + HTTPS</text>
+
+  <rect x="532" y="160" width="228" height="60" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-dasharray="5 4"/>
+  <text x="646" y="182" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#334155">ALB + ECS Fargate / EC2 (planned)</text>
+  <text x="646" y="200" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748B">Containers behind HTTPS load balancer</text>
+
+  <rect x="532" y="238" width="228" height="62" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-dasharray="5 4"/>
+  <text x="646" y="260" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#334155">RDS MySQL 8 + Amazon MQ (planned)</text>
+  <text x="646" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748B">Managed DBs, Secrets Manager, SES SMTP</text>
+
+  <rect x="532" y="316" width="228" height="50" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-dasharray="4 3"/>
+  <text x="646" y="337" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#78350F">Note for Interviews:</text>
+  <text x="646" y="354" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#92400E">No AWS/CI YAML exists in repo yet.</text>
+
+  <line x1="646" y1="142" x2="646" y2="158" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#d-plan)"/>
+  <line x1="646" y1="220" x2="646" y2="236" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#d-plan)"/>
+</svg>

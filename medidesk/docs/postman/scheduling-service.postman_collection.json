@@ -1,0 +1,175 @@
+{
+  "info": {
+    "name": "MediDesk - Scheduling Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Doctor availability, leaves, real-time slot generation, appointment booking, workflow transitions, rescheduling, history, and daily clinic reports."
+  },
+  "item": [
+    {
+      "name": "Get Doctor Availability",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}/availability"
+      }
+    },
+    {
+      "name": "Add Doctor Availability (Doctor / Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayOfWeek\": 6,\n  \"startTime\": \"10:00:00\",\n  \"endTime\": \"13:00:00\",\n  \"slotMinutes\": 30\n}"
+        },
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}/availability"
+      }
+    },
+    {
+      "name": "Add Doctor Leave",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"leaveDate\": \"2026-12-28\",\n  \"reason\": \"Medical conference\"\n}"
+        },
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}/leaves"
+      }
+    },
+    {
+      "name": "Get Available Slots for Date",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}/slots?date={{slotDate}}"
+      }
+    },
+    {
+      "name": "Book Appointment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "if (json.id) { pm.environment.set('appointmentId', String(json.id)); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": 1,\n  \"patientId\": 1,\n  \"slotStart\": \"{{slotDate}}T10:30:00\",\n  \"reason\": \"Routine annual consultation\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments"
+      }
+    },
+    {
+      "name": "List Role-Scoped Appointments",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/appointments"
+      }
+    },
+    {
+      "name": "Get Appointment Details",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}"
+      }
+    },
+    {
+      "name": "Confirm Appointment (BOOKED -> CONFIRMED)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"note\": \"Patient checked in at reception.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status"
+      }
+    },
+    {
+      "name": "Check In Appointment (CONFIRMED -> CHECKED_IN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CHECKED_IN\",\n  \"note\": \"Patient arrived at clinic.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status"
+      }
+    },
+    {
+      "name": "Complete Appointment (CHECKED_IN -> COMPLETED as Doctor/Admin)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\",\n  \"note\": \"Consultation completed; prescription issued.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status"
+      }
+    },
+    {
+      "name": "Reschedule Appointment",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"newSlotStart\": \"{{slotDate}}T11:30:00\",\n  \"reason\": \"Patient requested later slot\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/reschedule"
+      }
+    },
+    {
+      "name": "Get Appointment Status History",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/history"
+      }
+    },
+    {
+      "name": "Daily Clinic Report (Admin / Receptionist)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/reports/daily?date={{slotDate}}"
+      }
+    }
+  ]
+}

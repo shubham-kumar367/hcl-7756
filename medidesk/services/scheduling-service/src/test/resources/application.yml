@@ -1,0 +1,16 @@
+spring:
+  flyway:
+    enabled: false
+
+jwt:
+  secret: medidesk-test-jwt-secret-key-at-least-32-characters
+  expiration-ms: 3600000
+
+medidesk:
+  internal:
+    token: test-internal-token
+  services:
+    auth-url: http://localhost:8081
+  scheduling:
+    booking-window-days: 30
+    seed-enabled: false

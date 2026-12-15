@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="100%" role="img" aria-label="MediDesk Test Pyramid with Verified Test Counts">
+  <rect width="800" height="360" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="400" y="28" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">MediDesk Testing Pyramid (137 Verified Automated Tests + Postman)</text>
+
+  <!-- Pyramid Layers (centered at x=255) -->
+  <!-- Top: Manual / API -->
+  <polygon points="255,52 190,104 320,104" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="255" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#78350F">Postman (4)</text>
+
+  <!-- Layer 2: Testcontainers Integration & Concurrency -->
+  <polygon points="183,110 327,110 375,172 135,172" fill="#FFF1F2" stroke="#BE123C" stroke-width="1.8"/>
+  <text x="255" y="138" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9F1239">Testcontainers + Concurrency</text>
+  <text x="255" y="156" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#BE123C">MySQL 8 (10 threads) &amp; RabbitMQ</text>
+
+  <!-- Layer 3: Controller & Resilience & UI -->
+  <polygon points="128,178 382,178 430,242 80,242" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.8"/>
+  <text x="255" y="206" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#312E81">Controller (MockMvc), Resilience &amp; UI</text>
+  <text x="255" y="224" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#4338CA">Security 401/403, Feign CB, Vitest (4)</text>
+
+  <!-- Base: Unit Tests -->
+  <polygon points="73,248 437,248 485,314 25,314" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+  <text x="255" y="276" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#134E4A">Unit &amp; Policy Tests (JUnit 5 + Mockito)</text>
+  <text x="255" y="295" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#0F766E">Services, Slot Gen, BigDecimal, OpenPDF, JwtUtil</text>
+
+  <!-- Right Side Breakdown Card -->
+  <rect x="505" y="52" width="275" height="262" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="642" y="76" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Observed Run Results (0 Skipped)</text>
+  <line x1="520" y1="86" x2="765" y2="86" stroke="#CBD5E1"/>
+
+  <text x="522" y="108" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">common (JwtUtilTest):</text>
+  <text x="762" y="108" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">4 / 4</text>
+
+  <text x="522" y="134" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">auth-service:</text>
+  <text x="762" y="134" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">25 / 25</text>
+
+  <text x="522" y="160" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">scheduling-service:</text>
+  <text x="762" y="160" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">50 / 50</text>
+
+  <text x="522" y="186" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">billing-service:</text>
+  <text x="762" y="186" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">36 / 36</text>
+
+  <text x="522" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">notification-service:</text>
+  <text x="762" y="212" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">10 / 10</text>
+
+  <text x="522" y="238" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">api-gateway:</text>
+  <text x="762" y="238" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">8 / 8</text>
+
+  <text x="522" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#334155">frontend (Vitest RTL):</text>
+  <text x="762" y="264" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#047857">4 / 4</text>
+
+  <line x1="520" y1="278" x2="765" y2="278" stroke="#CBD5E1"/>
+  <text x="522" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Total Automated Tests:</text>
+  <text x="762" y="298" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F766E">137 PASS</text>
+
+  <text x="400" y="342" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#475569">Note: Backend ran with .\mvnw.cmd test (133 passed); frontend ran with npm test (4 passed) in frontend/.</text>
+</svg>

@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MediDesk: Project Explained for Interviews</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<!-- SECTION 1: COVER PAGE -->
+<div class="cover-page">
+  <div>
+    <div class="cover-badge">Interview Preparation &amp; Architecture Guide</div>
+    <h1 class="cover-title">MediDesk: Project Explained for Interviews</h1>
+    <p class="cover-subtitle">Clinic Appointment and Billing Management System — How It Was Built, How It Works, and How to Explain Every Layer</p>
+
+    <div class="cover-card">
+      <p><strong>What this guide is:</strong> A plain-English, source-verified walkthrough of the MediDesk microservices codebase. Every endpoint, database column, event name, test count, and code snippet here was verified directly in the repository.</p>
+      <p style="margin-bottom:0;"><strong>Honesty rule:</strong> Where the implemented code differs from the original <code>MediDesk_Project_Blueprint.pdf</code> plan (or omits an optional item), this document points it out explicitly so you never get caught guessing in an interview.</p>
+    </div>
+
+    <div class="cover-meta-grid">
+      <div class="cover-meta-row">
+        <div class="cover-meta-cell"><strong>Target Audience</strong><br/>Final-year B.Tech CSE student preparing for full-stack Java technical interviews</div>
+        <div class="cover-meta-cell"><strong>Backend Stack</strong><br/>Java 21, Spring Boot 3.5.x, Spring Cloud Gateway, OpenFeign, Resilience4j, RabbitMQ, MySQL 8, Flyway, OpenPDF</div>
+      </div>
+      <div class="cover-meta-row">
+        <div class="cover-meta-cell"><strong>Frontend Stack</strong><br/>React 18, TypeScript, Vite, React Router, TanStack Query, React Hook Form + Zod, Axios, Bootstrap 5, Recharts</div>
+        <div class="cover-meta-cell"><strong>Verification Status</strong><br/>133 backend JUnit/Testcontainers tests + 4 Vitest UI tests verified passing (0 skipped)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    <strong>MediDesk Portfolio Project</strong> • Uses strictly fictional clinic data and placeholder environment variables (<code>.env.example</code>). No real patient data or real credentials are stored or printed in this guide.
+  </div>
+</div>
+
+<!-- TABLE OF CONTENTS & HOW TO USE -->
+<h1 class="sec-title">1. Table of Contents &amp; How to Use This Document</h1>
+
+<h2>How to Use This Document</h2>
+<ul>
+  <li><strong>Before your interview (15 minutes):</strong> Read Section 2 (the 30-second pitch and 2-minute script), Section 5 (Implementation status), and Section 20 (One-page cheat sheet).</li>
+  <li><strong>For system design rounds (30 minutes):</strong> Study Section 7 (Architecture), Section 9 (Workflows), Section 10 (Database), and Section 12 (Real Code Walkthrough).</li>
+  <li><strong>Practice out loud:</strong> Every section ends with a <strong>Remember this</strong> box containing 3 key bullet points designed to be recalled under interview pressure.</li>
+</ul>
+
+<table class="toc-table">
+  <thead>
+    <tr><th style="width:6%;">#</th><th style="width:52%;">Section</th><th style="width:42%;">What You Will Learn</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Cover, Table of Contents &amp; How to Use</td><td>How to revise efficiently before an interview</td></tr>
+    <tr><td>2</td><td>The Project in 30 Seconds &amp; 2-Minute Script</td><td>Speakable elevator pitch and structured narrative</td></tr>
+    <tr><td>3</td><td>The Problem and the Solution</td><td>Real clinic pain points vs. MediDesk's automated fixes</td></tr>
+    <tr><td>4</td><td>Users and Roles</td><td>PATIENT, RECEPTIONIST, DOCTOR, ADMIN permissions &amp; stories</td></tr>
+    <tr><td>5</td><td>Implementation Status Table</td><td>Implemented vs. Partial vs. Not implemented (blueprint check)</td></tr>
+    <tr><td>6</td><td>Tech Stack &amp; Alternatives</td><td>Why each tool was chosen and honest trade-offs</td></tr>
+    <tr><td>7</td><td>Big-Picture Architecture &amp; Request Journey</td><td>Gateway, microservices, DB-per-service, events + diagrams</td></tr>
+    <tr><td>8</td><td>How the Project Was Developed</td><td>Git timeline, tools, AI agent transparency &amp; live-edit checklist</td></tr>
+    <tr><td>9</td><td>Step-by-Step Workflows (9a–9g)</td><td>Login, slots, double-booking conflict, state machine, billing, PDF, mail</td></tr>
+    <tr><td>10</td><td>Database Design &amp; Real Migrations</td><td>ER diagram across 4 DBs, snapshots, optimistic locking</td></tr>
+    <tr><td>11</td><td>Key Concepts Explained Simply</td><td>15 core Java/React concepts with analogies and MediDesk examples</td></tr>
+    <tr><td>12</td><td>Code Walkthrough (10 Real Excerpts)</td><td>Folder map + line-by-line explanation of actual repo files</td></tr>
+    <tr><td>13</td><td>Security Explained</td><td>JWT defense-in-depth, RBAC, IDOR prevention &amp; attack table</td></tr>
+    <tr><td>14</td><td>Testing Strategy &amp; Real Results</td><td>Test pyramid, 137 verified tests, concurrency &amp; messaging proofs</td></tr>
+    <tr><td>15</td><td>Deployment (Docker Compose &amp; AWS Plan)</td><td>What runs locally today vs. what is planned for AWS</td></tr>
+    <tr><td>16</td><td>Challenges &amp; How They Were Solved</td><td>Real bugs from Git commits and test fixes</td></tr>
+    <tr><td>17</td><td>Limitations &amp; Future Improvements</td><td>Honest discussion of outbox, rate limits, refunds &amp; scaling</td></tr>
+    <tr><td>18</td><td>5-Minute Live Demo Script</td><td>Exact UI clicks and narration using seeded demo users</td></tr>
+    <tr><td>19</td><td>Interview Q&amp;A (45 Questions + Tough Follow-Ups)</td><td>Grouped short answers plus deep architectural probes</td></tr>
+    <tr><td>20</td><td>One-Page Cheat Sheet &amp; Glossary</td><td>Ports, endpoints, events, tables, and plain definitions</td></tr>
+  </tbody>
+</table>
+
+<!-- SECTION 2 -->
+<h1 class="sec-title page-break">2. The Project in 30 Seconds &amp; 2-Minute Speaking Script</h1>
+
+<div class="box">
+  <h3 style="margin-top:0; color:#0F766E;">The 30-Second Elevator Pitch</h3>
+  <p style="margin-bottom:0;">"<strong>MediDesk</strong> is a full-stack clinic appointment and billing system built with React (TypeScript), Spring Boot 3 microservices, MySQL 8, and RabbitMQ. It guarantees zero double bookings using a MySQL generated unique column and database transactions, generates an invoice automatically via RabbitMQ after an appointment is completed, and emails a PDF copy to the patient—all secured end-to-end with JWT role-based and object-level access checks."</p>
+</div>
+
+<h2>2-Minute Explanation (Say This Out Loud)</h2>
+<div class="script-box">
+  <p>"In small clinics, two big headaches happen every day: two receptionists accidentally give the same doctor time slot to two patients, and billing staff forget to bill completed visits or make manual tax and discount mistakes.</p>
+  <p>I built <strong>MediDesk</strong> to solve both cleanly using four domain microservices behind a Spring Cloud API Gateway: an <strong>Auth Service</strong> for accounts and doctor profiles, a <strong>Scheduling Service</strong> for weekly availability, leave days, slots, and appointments, a <strong>Billing Service</strong> for invoices, payments, and PDF generation, and a <strong>Notification Service</strong> for email delivery—each owning its own MySQL 8 schema.</p>
+  <p>When a patient books a slot, the request enters through the API Gateway, which attaches a correlation ID and checks the JWT. The Scheduling Service calls Auth over OpenFeign protected by Resilience4j—so if Auth is down, it fails fast with HTTP 503 instead of hanging. To prevent double booking under race conditions, I added a MySQL stored generated column called <code>slot_lock</code> with a <code>UNIQUE</code> index that becomes <code>NULL</code> when cancelled, letting active bookings stay strictly unique while cancelled slots open immediately. I verified this with a 10-thread MySQL Testcontainer test where 1 thread wins and 9 get HTTP 409.</p>
+  <p>Once a doctor marks the visit <code>COMPLETED</code>, Scheduling commits first and then publishes an <code>appointment.completed</code> event via <code>AFTER_COMMIT</code> to RabbitMQ. Billing consumes it idempotently using a <code>processed_events</code> table plus a unique <code>appointment_id</code> constraint, calculates tax with <code>BigDecimal</code>, and emits <code>invoice.created</code>. Recording payment emits <code>invoice.paid</code>, which Notification picks up to fetch the OpenPDF invoice over an internal token-protected endpoint and deliver it to Mailpit. On the frontend, React 18 with TypeScript, TanStack Query, React Hook Form + Zod, and Bootstrap 5 provides role dashboards, light/dark themes, and PDF downloads."</p>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Lead with the two real problems solved: <strong>no double bookings</strong> (DB unique guard) and <strong>no missed/duplicate bills</strong> (idempotent RabbitMQ consumer).</li>
+    <li>Highlight the architecture in one breath: <strong>API Gateway + 4 Spring Boot services + 4 MySQL DBs + RabbitMQ + React/TS</strong>.</li>
+    <li>Keep your proof handy: <strong>10-thread concurrency test (1 HTTP 201, 9 HTTP 409)</strong> and <strong>137 passing automated tests</strong>.</li>
+  </ul>
+</div>
+
+<!-- SECTION 3 -->
+<h1 class="sec-title">3. The Problem and the Solution</h1>
+
+<p>Real clinics often rely on paper registers, phone calls, and standalone spreadsheets. Because appointments and billing are disconnected, mistakes compound throughout the day.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:20%;">Problem Area</th><th style="width:40%;">Before MediDesk (Manual Clinic)</th><th style="width:40%;">After MediDesk (Implemented System)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Double Booking</strong></td><td>Phone desk and walk-in desk promise the same doctor slot twice.</td><td>MySQL <code>uq_active_slot</code> unique constraint + pre-checks reject collisions with <code>409 Conflict</code>.</td></tr>
+    <tr><td><strong>Doctor Leaves</strong></td><td>Leave days stay on a notice board; patients book on absent days.</td><td><code>doctor_availability</code> and <code>doctor_leaves</code> exclude off-days dynamically during slot generation.</td></tr>
+    <tr><td><strong>Missed / Double Bills</strong></td><td>Bills are typed manually; completed visits get skipped or billed twice.</td><td><code>appointment.completed</code> auto-creates one <code>PENDING</code> invoice via <code>processed_events</code> + <code>UNIQUE(appointment_id)</code>.</td></tr>
+    <tr><td><strong>Fee &amp; Tax Errors</strong></td><td>Discounts calculated in calculators; doctor fee edits overwrite past records.</td><td><code>fee_snapshot</code> locks the consultation fee at booking time; <code>BigDecimal</code> computes exact <code>DECIMAL(10,2)</code> totals.</td></tr>
+    <tr><td><strong>No Audit Trail</strong></td><td>Nobody knows who cancelled a slot or approved a large discount.</td><td><code>appointment_status_history</code> logs every transition; <code>discount_approved_by</code> &amp; <code>payments.received_by</code> record actors.</td></tr>
+    <tr><td><strong>Weak Privacy</strong></td><td>Any staff member can open any patient's file or bill.</td><td>JWT validated twice + service-layer ownership checks block cross-patient/cross-doctor access with <code>403</code>.</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>MediDesk connects <strong>scheduling</strong> and <strong>billing</strong> through events so completing a visit guarantees one bill.</li>
+    <li>Price history stays accurate because <code>appointments.fee_snapshot</code> and <code>invoices</code> snapshot fields never mutate when a doctor's fee changes later.</li>
+    <li>Every sensitive action leaves an actor ID and timestamp in the database.</li>
+  </ul>
+</div>
+
+<!-- SECTION 4 -->
+<h1 class="sec-title">4. Users and Roles</h1>
+
+<p>MediDesk enforces four strict roles (defined in <code>com.medidesk.common.enums.Role</code>): <code>PATIENT</code>, <code>RECEPTIONIST</code>, <code>DOCTOR</code>, and <code>ADMIN</code>. Roles control <em>which action</em> you may trigger, while object-level checks verify <em>whose record</em> you own.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:26%;">Action in MediDesk</th><th style="width:18%;">PATIENT</th><th style="width:18%;">RECEPTIONIST</th><th style="width:19%;">DOCTOR</th><th style="width:19%;">ADMIN</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Search doctors &amp; free slots</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Book / reschedule appointment</td><td>Own only (2h+ notice)</td><td>Any patient</td><td>No (403)</td><td>Any patient (book); reschedule via UI/API</td></tr>
+    <tr><td>Cancel appointment</td><td>Own, &ge;2h before slot</td><td>Any (BOOKED/CONFIRMED)</td><td>Own visits</td><td>Any (BOOKED/CONFIRMED)</td></tr>
+    <tr><td>Confirm / Check-in patient</td><td>No</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Mark COMPLETED</td><td>No</td><td>No</td><td>Own visits only</td><td>Yes</td></tr>
+    <tr><td>Mark NO_SHOW (after slot end)</td><td>No</td><td>Yes</td><td>Own visits only</td><td>Yes</td></tr>
+    <tr><td>Manage availability &amp; leaves</td><td>No</td><td>No</td><td>Own schedule</td><td>Any doctor</td></tr>
+    <tr><td>View invoices &amp; download PDF</td><td>Own invoices</td><td>All invoices</td><td>Own visits</td><td>All invoices</td></tr>
+    <tr><td>Apply discount &amp; record payment</td><td>No</td><td>Discount &le;20% + Full Pay</td><td>No</td><td>Any discount (0–100%) + Full Pay</td></tr>
+    <tr><td>Resend invoice email</td><td>No</td><td>Yes (30s cooldown)</td><td>No</td><td>Yes (30s cooldown)</td></tr>
+    <tr><td>Reports &amp; doctor onboarding</td><td>No</td><td>Daily report</td><td>Own dashboard</td><td>Daily + Revenue reports + Manage Doctors</td></tr>
+  </tbody>
+</table>
+
+<h2>Real-Life Examples (Using Fictional Seed Users)</h2>
+<ul>
+  <li><strong>Patient (Rohan Verma):</strong> Logs in, filters Cardiology doctors, books Dr. Vikram Sharma at 10:30, views his upcoming visit, and downloads his own <code>invoice-INV-....pdf</code> after completion.</li>
+  <li><strong>Receptionist (Priya Nair):</strong> Confirms Rohan's morning appointment, checks him in at the front desk, applies a 10% senior discount (under the 20% cap), records his UPI payment, and triggers <em>Email me a copy</em>.</li>
+  <li><strong>Doctor (Dr. Vikram Sharma):</strong> Sets Monday–Friday 09:00–13:00 availability (30-min slots), marks a Friday leave day, checks today's queue, and clicks <code>COMPLETED</code> after finishing the consultation.</li>
+  <li><strong>Admin (Shubham Kumar):</strong> Onboards Dr. Ananya Kapoor (<code>INR 650.00</code>), approves a 30% discount above the receptionist cap, and reviews the clinic revenue trend chart.</li>
+</ul>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><code>PATIENT</code> and <code>DOCTOR</code> are strictly scoped to their own IDs; <code>RECEPTIONIST</code> handles clinic desk flow; <code>ADMIN</code> handles doctors, large discounts, and revenue analytics.</li>
+    <li>Notice the intentional separation of duties: Receptionists cannot mark visits <code>COMPLETED</code> (prevents fake billing), and Doctors cannot record payments or apply discounts.</li>
+    <li>All role restrictions are enforced server-side with <code>@PreAuthorize</code> and service checks—hiding UI buttons is only for UX.</li>
+  </ul>
+</div>
+
+<!-- SECTION 5 -->
+<h1 class="sec-title page-break">5. Implementation Status: Planned Blueprint vs. Real Code</h1>
+
+<p>During an interview, honesty about what you built versus what was in the initial blueprint proves deep ownership. The table below compares <code>MediDesk_Project_Blueprint.pdf</code> directly against the repository at commit <code>9f8599c</code>.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:25%;">Feature / Blueprint Item</th><th style="width:15%;">Status</th><th style="width:32%;">Proof in Codebase</th><th style="width:28%;">Honest Notes / Differences</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>User Register, Login &amp; JWT (FR1)</td><td><span class="badge badge-done">Implemented</span></td><td><code>AuthController</code>, <code>JwtUtil</code>, <code>LoginPage.tsx</code></td><td>HS256 JWT (1h expiry), BCrypt hashing</td></tr>
+    <tr><td>4 Roles + Object-Level Auth</td><td><span class="badge badge-done">Implemented</span></td><td><code>JwtAuthFilter</code>, <code>AppointmentService.enforceReadAccess</code></td><td>Verified at Gateway AND each downstream service</td></tr>
+    <tr><td>Doctor Onboarding &amp; Search (FR2)</td><td><span class="badge badge-done">Implemented</span></td><td><code>DoctorController</code>, <code>DoctorManagement.tsx</code></td><td>Specialization filter, fee &amp; active flag</td></tr>
+    <tr><td>General Admin User Management</td><td><span class="badge badge-partial">Partial</span></td><td><code>UserController</code> (<code>/api/users/me</code>), <code>DoctorController</code></td><td>Blueprint planned user CRUD UI; only Doctor Management exists</td></tr>
+    <tr><td>Availability, Leaves &amp; Slots (FR3–4)</td><td><span class="badge badge-done">Implemented</span></td><td><code>SlotService</code>, <code>AvailabilityEditor.tsx</code>, <code>SlotPicker.tsx</code></td><td>30-day window + future-time filter</td></tr>
+    <tr><td>Double-Booking DB Guard (FR5)</td><td><span class="badge badge-done">Implemented</span></td><td><code>scheduling/V1__init.sql</code> (<code>slot_lock</code>), <code>AppointmentConcurrencyTest</code></td><td><code>UNIQUE uq_active_slot</code> tested across 10 concurrent threads</td></tr>
+    <tr><td>Status Workflow, Cancel &amp; Reschedule (FR6–7, FR10)</td><td><span class="badge badge-done">Implemented</span></td><td><code>AppointmentStatusPolicy</code>, <code>AppointmentService</code>, <code>AppointmentStatusHistory</code></td><td>2h patient cancel/reschedule window; 1-TX reschedule</td></tr>
+    <tr><td>Feign + Resilience4j CB &amp; Retry</td><td><span class="badge badge-done">Implemented</span></td><td><code>AuthDoctorGateway</code>, <code>AuthLookupGateway</code>, <code>BillingPdfGateway</code></td><td>Implemented on <em>all</em> inter-service Feign calls (returns <code>503</code>)</td></tr>
+    <tr><td>Event Billing &amp; Idempotency (FR8)</td><td><span class="badge badge-done">Implemented</span></td><td><code>AppointmentEventPublisher</code>, <code>InvoiceCreationService</code>, <code>processed_events</code></td><td><code>AFTER_COMMIT</code> + DLQ + <code>BillingMessagingIntegrationTest</code></td></tr>
+    <tr><td>Discounts &amp; Full Payments (FR9)</td><td><span class="badge badge-done">Implemented</span></td><td><code>InvoiceService.applyDiscount</code>, <code>recordPayment</code></td><td><code>BigDecimal</code>, 20% receptionist limit, full payment only</td></tr>
+    <tr><td>Invoice Cancel / Refund / Partial Pay</td><td><span class="badge badge-missing">Not impl.</span></td><td><code>InvoiceStatus</code> enum vs <code>InvoiceService.recordPayment</code></td><td>Enum defines <code>CANCELLED</code>/<code>REFUNDED</code>, but endpoints don't exist</td></tr>
+    <tr><td>Invoice Snapshots &amp; PDF (FR13)</td><td><span class="badge badge-done">Implemented</span></td><td><code>billing/V2__add_invoice_snapshots.sql</code>, <code>InvoicePdfService</code>, <code>fileDownload.ts</code></td><td>OpenPDF A4 PDF + legacy fallback <code>"Not available"</code></td></tr>
+    <tr><td>Email, Reminders &amp; Mailpit (FR12)</td><td><span class="badge badge-done">Implemented</span></td><td><code>ReminderJob</code>, <code>NotificationService</code>, <code>/internal/**</code>, Mailpit</td><td>HTML+PDF invoice emails to Mailpit (<code>8025</code>), <code>V2</code> idempotency key</td></tr>
+    <tr><td>Role Dashboards &amp; JSON Reports (FR11)</td><td><span class="badge badge-done">Implemented</span></td><td><code>ReportController</code>, <code>BillingReportController</code>, <code>DashboardHomePage.tsx</code></td><td>Receptionist shares <code>AdminDashboard</code> daily view (revenue hidden)</td></tr>
+    <tr><td>CSV Report Export (FR15)</td><td><span class="badge badge-missing">Not impl.</span></td><td><code>ReportController</code>, <code>BillingReportController</code></td><td>Only JSON endpoints exist</td></tr>
+    <tr><td>Gateway Rate Limiting</td><td><span class="badge badge-missing">Not impl.</span></td><td><code>services/api-gateway</code></td><td>Rate limit exists only on <code>resend-email</code> (30s cooldown)</td></tr>
+    <tr><td>Docker Compose Local Stack</td><td><span class="badge badge-done">Implemented</span></td><td><code>docker/docker-compose.yml</code>, service <code>Dockerfile</code>s</td><td>9 containers including MySQL, RabbitMQ, Mailpit, Frontend</td></tr>
+    <tr><td>CI Pipeline &amp; AWS Deployment</td><td><span class="badge badge-missing">Not impl.</span></td><td>Repository root</td><td>No <code>.github/workflows/ci.yml</code> or AWS IaC files exist</td></tr>
+    <tr><td>Transactional Outbox Pattern</td><td><span class="badge badge-missing">Not impl.</span></td><td><code>AppointmentEventPublisher</code></td><td>Uses <code>AFTER_COMMIT</code>; documented as a future upgrade</td></tr>
+    <tr><td>Light / Dark UI Theme (Extra)</td><td><span class="badge badge-done">Implemented</span></td><td><code>theme.css</code>, <code>ThemeContext.tsx</code>, <code>useChartTheme.ts</code></td><td>Added beyond original blueprint with WCAG contrast tokens</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Every core MVP feature AND the optional Notification, Reminder, PDF Invoice, and Mailpit features are <strong>fully built</strong>.</li>
+    <li>Four planned items are <strong>missing or partial</strong>: Admin User Management CRUD, CSV export, Invoice Cancel/Refund, and Gateway Rate Limit + Outbox/AWS/CI.</li>
+    <li>Note that <code>docs/er-diagrams.md</code> had minor naming drift (<code>doctor_profiles</code> vs actual SQL <code>doctors</code>)—always trust Flyway SQL as truth.</li>
+  </ul>
+</div>
+<!-- SECTION 6 -->
+<h1 class="sec-title page-break">6. Tech Stack: What Each Tool Does &amp; Honest Alternatives</h1>
+
+<p>Interviewers love asking <em>"Why did you pick X instead of Y?"</em> Every choice in MediDesk was picked to balance resume value with simplicity for a solo developer.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:17%;">Technology</th><th style="width:27%;">What It Does (Analogy)</th><th style="width:31%;">Why Chosen in MediDesk</th><th style="width:25%;">Honest Alternative</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Java 21 + Spring Boot 3.5</strong></td><td>Backend engine and web toolkit (car chassis + engine).</td><td>Industry standard in enterprise Java roles; Java 21 records keep DTOs and events clean.</td><td>Node.js (Express/NestJS) or Go (Gin) for lighter memory use.</td></tr>
+    <tr><td><strong>Spring Cloud Gateway</strong></td><td>Single clinic reception desk routing every request.</td><td>Centralizes CORS, JWT pre-checks, correlation IDs, and blocks <code>/internal/**</code>.</td><td>Nginx reverse proxy + Lua, or Kong API Gateway.</td></tr>
+    <tr><td><strong>OpenFeign + Resilience4j</strong></td><td>Auto-dial phone with fuse-breaker between services.</td><td>Clean declarative REST interfaces with built-in timeout, retry, and <code>503</code> circuit breaker.</td><td>Spring <code>RestClient</code> / <code>WebClient</code> wrapped manually with Resilience4j.</td></tr>
+    <tr><td><strong>RabbitMQ (AMQP)</strong></td><td>Post office with reliable mailbags between services.</td><td>Decouples appointment completion from billing and email; supports manual ACK + DLQ.</td><td>Apache Kafka (better for high-volume event streaming, heavier setup).</td></tr>
+    <tr><td><strong>MySQL 8.0</strong></td><td>Separate locked filing cabinets (one DB per service).</td><td>Supports stored generated columns + <code>UNIQUE</code> index needed for <code>slot_lock</code>.</td><td>PostgreSQL (supports native partial unique indexes cleanly!).</td></tr>
+    <tr><td><strong>Flyway</strong></td><td>Versioned diary of SQL changes (<code>V1</code>, <code>V2</code>).</td><td>Repeatable schema creation in Docker and Testcontainers without <code>ddl-auto=update</code> risks.</td><td>Liquibase (XML/YAML/SQL changelogs with rollback features).</td></tr>
+    <tr><td><strong>OpenPDF 1.3.43</strong></td><td>PDF printer library inside Java.</td><td>Lightweight LGPL/MPL fork without iText AGPL licensing worries; builds A4 invoices fast.</td><td>Playwright/HTML-to-PDF or Apache PDFBox.</td></tr>
+    <tr><td><strong>Spring Mail + Mailpit</strong></td><td>Email sender + local safe test inbox.</td><td>Tests real SMTP MIME attachments locally on port <code>1025</code> without spamming real emails.</td><td>GreenMail (in-memory Java test server) or AWS SES in production.</td></tr>
+    <tr><td><strong>React 18 + TypeScript + Vite</strong></td><td>Frontend screen builder with compile-time type checks.</td><td>Fast builds; TypeScript DTO types mirror backend JSON contracts to catch typos early.</td><td>Angular or Next.js (SSR not needed for an auth-gated dashboard app).</td></tr>
+    <tr><td><strong>TanStack Query + Axios</strong></td><td>Smart data fetcher and messenger with caching.</td><td>Handles loading/error states and refreshes lists automatically when mutations finish.</td><td>Redux Toolkit (RTK Query) — heavier boilerplate.</td></tr>
+    <tr><td><strong>React Hook Form + Zod</strong></td><td>Form manager + strict input rulebook.</td><td>Instant inline validation (dates, discounts, passwords) shared with TypeScript types.</td><td>Formik + Yup (older, more re-renders).</td></tr>
+    <tr><td><strong>Docker Compose + Testcontainers</strong></td><td>Shipping containers so "works on my laptop" works anywhere.</td><td>Starts all 9 containers cleanly; runs real MySQL 8 and RabbitMQ containers inside JUnit.</td><td>Local native installs + H2 in-memory DB (H2 lacks MySQL generated columns).</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>PostgreSQL would let us use a native partial unique index, while MySQL 8 solved the same rule via generated column <code>slot_lock</code>.</li>
+    <li>RabbitMQ fits task/event queues and DLQs well for a clinic; Kafka would be overkill without multi-million event streaming.</li>
+    <li>We avoided heavy infrastructure like Eureka, Config Server, and Kubernetes because Docker Compose DNS is enough here.</li>
+  </ul>
+</div>
+
+<!-- SECTION 7 -->
+<h1 class="sec-title page-break">7. Big-Picture Architecture &amp; Request Journey</h1>
+
+<p>Instead of one giant codebase sharing one database, MediDesk splits the clinic into <strong>four focused business services</strong> plus an <strong>API Gateway</strong>. Every service owns its own MySQL schema and communicates either over REST (when an answer is needed immediately) or RabbitMQ events (when work can happen asynchronously).</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 1 — MediDesk High-Level Microservices Architecture</div>
+  <img src="diagrams/01-architecture.svg" alt="MediDesk Big-Picture Microservices Architecture" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Follow the browser on the top left entering the teal API Gateway (<code>:8080</code>). Solid dark arrows show user REST calls; teal arrows show internal Feign calls using <code>X-Internal-Token</code>; amber arrows show RabbitMQ messages; dashed boxes show planned features not yet built.</div>
+  <div class="diagram-explain">
+    Every external user request enters through <code>api-gateway</code> on port <code>8080</code>—clients never talk directly to ports <code>8081–8084</code>. Downstream, Auth, Scheduling, Billing, and Notification each read and write only their own MySQL 8 database (<code>auth_db</code>, <code>scheduling_db</code>, <code>billing_db</code>, <code>notification_db</code>). When services need fast answers (like checking a doctor's fee or fetching a PDF for an email), they use internal OpenFeign endpoints protected by Resilience4j circuit breakers. When an appointment finishes or gets paid, services drop events into RabbitMQ (<code>medidesk.events</code>) so billing and Mailpit email notifications happen independently without slowing down the user.
+  </div>
+</div>
+
+<h2>Why Database-per-Service Matters</h2>
+<ul>
+  <li><strong>What it is:</strong> Four logically isolated MySQL schemas (<code>auth_db</code>, <code>scheduling_db</code>, <code>billing_db</code>, <code>notification_db</code>) initialized by <code>docker/mysql-init/01-init.sql</code>. No service can run SQL JOINs across another service's tables.</li>
+  <li><strong>Why we used it:</strong> One service can change its internal columns via Flyway without breaking SQL queries in other services.</li>
+  <li><strong>How it works in MediDesk:</strong> Cross-service links store plain IDs (<code>doctor_id</code>, <code>patient_id</code>, <code>appointment_id</code>) plus point-in-time snapshots (<code>fee_snapshot</code>, <code>patient_name</code>).</li>
+  <li><strong>What to say in an interview:</strong> <em>"Database isolation gives independent deployments at the cost of no cross-DB joins, which we solve with snapshots and resilient Feign lookups."</em></li>
+</ul>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 2 — HTTP Request Journey (Browser to Database and Back)</div>
+  <img src="diagrams/02-request-journey.svg" alt="HTTP Request Journey" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Read left to right along the teal arrows as a request travels from React through security filters down to MySQL, then follow the gray bottom line back with the JSON response and tracking header.</div>
+  <div class="diagram-explain">
+    When the user clicks a button in React, <code>axiosClient</code> automatically attaches the stored JWT token. At the API Gateway, <code>CorrelationIdFilter</code> generates or forwards a unique <code>X-Correlation-Id</code>, and <code>JwtAuthFilter</code> checks the token signature and rejects <code>/internal/**</code> paths. Inside the target microservice, a second <code>JwtAuthenticationFilter</code> parses the user's ID and role, Spring checks <code>@PreAuthorize</code>, and the Service layer verifies ownership before Hibernate writes to MySQL. If anything fails, <code>@RestControllerAdvice</code> catches the exception and returns a uniform JSON error carrying the same <code>correlationId</code>.
+  </div>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Gateway = one door:</strong> routing, CORS, first JWT check, correlation ID, and blocking <code>/internal/**</code>.</li>
+    <li><strong>Sync vs. Async rule:</strong> use Feign REST when you need data <em>right now</em> (doctor fee, PDF bytes); use RabbitMQ when reacting later (invoice, email).</li>
+    <li>Every service validates the JWT again (defense in depth) and accesses only its own MySQL schema.</li>
+  </ul>
+</div>
+
+<!-- SECTION 8 -->
+<h1 class="sec-title page-break">8. How the Project Was Developed</h1>
+
+<p>Understanding <em>how</em> MediDesk grew commit by commit shows interviewers that you engineered it methodically rather than dumping everything in at once.</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 3 — Build Timeline (Derived from 41 Git Commits)</div>
+  <img src="diagrams/03-dev-timeline.svg" alt="MediDesk Build Timeline" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Read top to bottom from the first monorepo commit (<code>319a002</code>) through the six core phases and two post-phase polish tracks up to commit <code>9435f01</code>.</div>
+  <div class="diagram-explain">
+    MediDesk was built bottom-up in thin, runnable slices using small Git commits prefixed with <code>feat:</code>, <code>test:</code>, <code>style:</code>, and <code>docs:</code>. Phase 1 laid down the Maven Wrapper aggregator, Docker MySQL/RabbitMQ setup, Auth Service, Gateway, and React auth shell. Phases 2 and 3 delivered availability slots, appointment booking, and the 10-thread concurrency proof before moving to Phase 4's asynchronous billing pipeline. Phases 5 and 6 hardened security, added dashboards, notification reminders, Postman docs, and finally polished the Light/Dark theme and OpenPDF email workflow.
+  </div>
+</div>
+
+<h2>Development Tools Used</h2>
+<ul>
+  <li><strong>Backend IDE &amp; Build:</strong> Java 21 (Eclipse Adoptium), Maven Wrapper (<code>.\mvnw.cmd</code>), IntelliJ IDEA / VS Code on Windows PowerShell 5.1.</li>
+  <li><strong>Containers &amp; API Testing:</strong> Docker Desktop, Docker Compose, Testcontainers (MySQL 8 + RabbitMQ), Swagger UI (<code>springdoc-openapi</code>), Postman collections, Mailpit.</li>
+  <li><strong>Frontend Tooling:</strong> Node 24, Vite 6, TypeScript strict compiler (<code>tsc -b</code>), Vitest + React Testing Library.</li>
+</ul>
+
+<h2>Talking Honestly About AI-Assisted Development</h2>
+<div class="warn-box">
+  <p style="margin-bottom:4pt;"><strong>Transparency wins trust:</strong> An AI coding agent assisted with scaffolding boilerplate, repetitive DTOs, UI components, and documentation in this repository. Never pretend AI wasn't used if asked—instead, show that <strong>you drove the architecture, reviewed every rule, verified every edge case with real tests, and can modify any layer live.</strong></p>
+  <p style="margin-bottom:0;"><strong>How to prove ownership:</strong> Explain <em>why</em> <code>slot_lock</code> becomes <code>NULL</code> on cancel, <em>how</em> Resilience4j aspect order (<code>CircuitBreaker</code> vs <code>Retry</code>) had to be configured in tests, and <em>why</em> <code>gateway</code> needed <code>Content-Disposition</code> in CORS for PDF downloads.</p>
+</div>
+
+<h3>Checklist: What I Can Modify Live in an Interview</h3>
+<ul>
+  <li>Change the clinic tax rate (<code>medidesk.billing.tax-percentage</code>) or receptionist discount cap (<code>20%</code>) in <code>application.yml</code> / <code>InvoiceService.java</code>.</li>
+  <li>Adjust the patient cancellation cutoff (currently <code>slotStart.minusHours(2)</code> in <code>AppointmentService.enforceTwoHourRule</code>) and run <code>AppointmentServiceTest</code>.</li>
+  <li>Add a new allowed status transition in <code>AppointmentStatusPolicy.ALLOWED_TRANSITIONS</code> and verify <code>AppointmentStatusPolicyTest</code>.</li>
+  <li>Add a new Flyway migration (<code>V3__...sql</code> — never editing applied <code>V1</code>/<code>V2</code> files!) to add an invoice or appointment column.</li>
+  <li>Expose or lock a route in <code>api-gateway/src/main/resources/application.yml</code> or <code>JwtAuthFilter.PUBLIC_PATHS</code>.</li>
+</ul>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>MediDesk was built in <strong>6 structured phases + UI &amp; PDF/email tracks</strong>, verifying tests after every single step.</li>
+    <li>Using an AI coding partner is fine in modern engineering—what matters is owning the <strong>constraints, trade-offs, and debugging fixes</strong>.</li>
+    <li>Know 3–4 exact files you can edit live (status map, 2-hour rule, tax %, Gateway routes) on a screen share.</li>
+  </ul>
+</div>
+
+<!-- SECTION 9 -->
+<h1 class="sec-title page-break">9. Workflows Explained Step by Step</h1>
+
+<h2>9a. Registration and Login (JWT Journey)</h2>
+<ul>
+  <li><strong>What it is:</strong> Creating a patient account or logging in to receive a signed HS256 JWT ("signed hospital entry pass").</li>
+  <li><strong>Why we used it:</strong> Stateless JWTs let any microservice check who you are and what role you hold without querying a central session table.</li>
+  <li><strong>How it works in MediDesk:</strong> <code>POST /api/auth/register</code> (creates <code>users</code> + <code>patients</code> rows inside <code>AuthService</code> with BCrypt-hashed password) and <code>POST /api/auth/login</code> bypass the Gateway JWT check via <code>PUBLIC_PATHS</code>. Auth returns <code>{ accessToken, expiresIn, user }</code>; React stores the token in <code>localStorage</code> (<code>medidesk_token</code>) and attaches <code>Authorization: Bearer ...</code> to every future call.</li>
+  <li><strong>What to say in an interview:</strong> <em>"Auth issues a 1-hour HS256 JWT with sub, email, and role claims; the gateway checks it once, and each service re-validates it via common JwtUtil."</em></li>
+</ul>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 4 — Registration &amp; Login (JWT Journey)</div>
+  <img src="diagrams/04-seq-jwt-login.svg" alt="JWT Login Sequence" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Follow steps 1 to 7 down the dashed lifelines from React to <code>auth_db</code> and back with the signed JWT.</div>
+  <div class="diagram-explain">
+    When a user submits the login form on <code>/login</code>, the API Gateway permits the request through because <code>/api/auth/login</code> is on the public allowlist. <code>AuthService</code> fetches the user row from <code>auth_db</code>, verifies the password against <code>password_hash</code> using BCrypt, checks that <code>active</code> is true, and generates a signed JWT via <code>JwtUtil</code>. React saves the token and redirects the user to <code>/dashboard</code>.
+  </div>
+</div>
+
+<h2>9b &amp; 9c. Doctor Search, Slot Discovery, and Concurrent Booking</h2>
+<ul>
+  <li><strong>What it is:</strong> Patients browse doctors (<code>GET /api/doctors?specialization=...</code>), inspect open slots (<code>GET /api/doctors/{id}/slots?date=...</code>), and book (<code>POST /api/appointments</code>).</li>
+  <li><strong>Why we used it:</strong> Generating slots on the fly avoids pre-populating millions of empty rows in MySQL while still respecting weekly schedules, leave dates, past times, and active bookings.</li>
+  <li><strong>How it works in MediDesk:</strong> <code>SlotService</code> reads <code>doctor_availability</code> and <code>doctor_leaves</code>, slices working hours into <code>slotMinutes</code> intervals, and marks slots unavailable if an active booking exists or the time is past. On <code>POST /api/appointments</code>, <code>AppointmentService.bookInternal</code> calls Auth via <code>AuthDoctorGateway</code> (Circuit Breaker returns <code>503</code> if Auth is down), copies <code>consultationFee</code> into <code>fee_snapshot</code>, checks for overlapping patient/doctor slots, and inserts into <code>appointments</code>. If two users click at the exact same millisecond, MySQL's <code>UNIQUE KEY uq_active_slot (slot_lock)</code> rejects the second insert, which catches <code>DataIntegrityViolationException</code> and returns HTTP <code>409 Conflict</code>.</li>
+  <li><strong>What to say in an interview:</strong> <em>"In-memory checks are fast, but the database unique constraint on slot_lock is our unbreakable source of truth under race conditions."</em></li>
+</ul>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 5 — Slot Lookup &amp; Concurrent Booking Race (409 Conflict)</div>
+  <img src="diagrams/05-seq-booking-conflict.svg" alt="Concurrent Booking Sequence" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Top section shows free-slot discovery; the green box shows Request 1 winning the slot; the red box shows Request 2 colliding with MySQL's unique constraint.</div>
+  <div class="diagram-explain">
+    First, the UI fetches free slots from <code>SlotController</code> so unavailable slots appear disabled. When two patients click the same slot simultaneously, Request 1 commits the row with <code>slot_lock = "1_202612151030"</code>, logs the initial <code>appointment_status_history</code> row, and publishes <code>appointment.booked</code> after commit. Request 2 attempts the same insert, hits MySQL's unique index <code>uq_active_slot</code>, and receives a clean <code>409 Conflict</code> JSON error from <code>GlobalExceptionHandler</code>.
+  </div>
+</div>
+
+<h2>9d. Appointment Status Workflow (State Machine)</h2>
+<ul>
+  <li><strong>What it is:</strong> A strict lifecycle map (<code>AppointmentStatusPolicy</code>) controlling which status can follow another (<code>PATCH /api/appointments/{id}/status</code>).</li>
+  <li><strong>How it works in MediDesk:</strong> Active appointments start as <code>BOOKED</code>, move to <code>CONFIRMED</code> (Receptionist/Admin), then <code>CHECKED_IN</code> (Receptionist/Admin), then <code>COMPLETED</code> (assigned Doctor or Admin). Cancellation (<code>CANCELLED</code>) is allowed only from <code>BOOKED</code> or <code>CONFIRMED</code> (Patients must cancel at least 2 hours before <code>slotStart</code>). Marking <code>NO_SHOW</code> is allowed only from <code>CONFIRMED</code> and only after <code>slotEnd</code> has passed. Rescheduling (<code>POST /api/appointments/{id}/reschedule</code>) cancels the old booking and inserts the new booking in <strong>one atomic transaction</strong>.</li>
+</ul>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 6 — Appointment Status State Diagram &amp; Role Rules</div>
+  <img src="diagrams/06-state-appointment.svg" alt="Appointment State Diagram" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Follow teal arrows along the main clinic visit path and red/gray branches for cancellations and no-shows; text beside arrows shows which roles are permitted.</div>
+  <div class="diagram-explain">
+    <code>AppointmentStatusPolicy</code> stores valid moves inside an immutable <code>Map&lt;AppointmentStatus, Set&lt;AppointmentStatus&gt;&gt;</code>, rejecting invalid jumps like <code>BOOKED</code> directly to <code>COMPLETED</code> with HTTP <code>409</code>. Cancelling sets <code>status = 'CANCELLED'</code>, which automatically flips the MySQL generated column <code>slot_lock</code> to <code>NULL</code> and frees the time slot immediately for other patients. Every transition writes an audit row into <code>appointment_status_history</code> inside the same database transaction.
+  </div>
+</div>
+
+<h2>9e. Completing a Visit → Event Published → Idempotent Invoice</h2>
+<ul>
+  <li><strong>What it is:</strong> Asynchronous, decoupled invoice creation triggered when a doctor completes a visit.</li>
+  <li><strong>Why we used it:</strong> Even if Billing is restarting or slow, completing an appointment still commits immediately in Scheduling without failing the doctor's click.</li>
+  <li><strong>How it works in MediDesk:</strong> <code>AppointmentService.changeStatus(..., COMPLETED)</code> commits <code>scheduling_db</code> first. <code>AppointmentEventPublisher</code> listens via <code>@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)</code> and publishes <code>AppointmentEvent</code> (carrying <code>feeSnapshot</code> plus patient/doctor/appointment snapshots) to RabbitMQ exchange <code>medidesk.events</code> under routing key <code>appointment.completed</code>. Billing's <code>AppointmentEventListener</code> receives the message with manual ACK, delegates to <code>InvoiceCreationService</code>, checks <code>processed_events</code> and <code>appointment_id UNIQUE</code>, calculates 5% tax using <code>BigDecimal</code>, saves one <code>PENDING</code> invoice, and emits <code>invoice.created</code>. Duplicate deliveries are acknowledged and safely ignored; repeated exceptions route to <code>billing.appointment.completed.dlq</code> after 3 retries.</li>
+</ul>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 7 — Visit Completion to Idempotent Invoice Creation</div>
+  <img src="diagrams/07-seq-completion-invoice.svg" alt="Completion to Invoice Sequence" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Follow the sequence from the Doctor's click down through RabbitMQ to <code>billing_db</code>, then note the amber duplicate-delivery guard and red DLQ safety box.</div>
+  <div class="diagram-explain">
+    Publishing only after the database commit prevents Billing from ever reading rolled-back visit data. Inside Billing, two layers protect against duplicate billing: an early check against <code>processed_events(event_id PK)</code> and the database constraint <code>UNIQUE(appointment_id)</code> on <code>invoices</code>. Once the invoice commits, Billing publishes <code>invoice.created</code> so the Notification Service can email the new bill to the patient.
+  </div>
+</div>
+
+<h2>9f &amp; 9g. Payment Recording, Invoice PDF Download &amp; Mailpit Emails</h2>
+<ul>
+  <li><strong>What it is:</strong> Applying discounts (<code>PATCH /api/invoices/{id}/discount</code>), recording full payment (<code>POST /api/invoices/{id}/payments</code>), downloading the A4 PDF (<code>GET /api/invoices/{id}/pdf</code>), and emailing PDF attachments via Mailpit.</li>
+  <li><strong>How it works in MediDesk:</strong> Receptionists may discount up to 20% of <code>consultation_fee</code>; Admins may apply higher discounts (logged in <code>discount_approved_by</code>). Payments require exact full <code>total_amount</code> (<code>CASH</code>, <code>CARD</code>, <code>UPI</code>), transition the invoice to <code>PAID</code>, and emit <code>invoice.paid</code>. <code>NotificationService</code> reacts to <code>invoice.created</code> and <code>invoice.paid</code>, fetches patient email via Auth's <code>GET /internal/users/{userId}/contact</code> and PDF bytes via Billing's <code>GET /internal/invoices/{id}/pdf</code> (both secured by <code>X-Internal-Token</code> + Resilience4j), dedupes via <code>idempotency_key</code> (<code>INVOICE_CREATED:{id}</code> / <code>INVOICE_PAID:{id}</code>), and sends a multipart HTML + plain-text email with <code>invoice-&lt;invoice_no&gt;.pdf</code> attached to Mailpit (<code>localhost:8025</code>). Meanwhile in the browser, patients and staff click <strong>Download PDF</strong> (<code>axiosClient</code> with <code>responseType: 'blob'</code>), and staff can click <strong>Email me a copy</strong> (<code>POST /api/invoices/{id}/resend-email</code>, 30s cooldown).</li>
+</ul>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 8 — Payment Recording, PDF Download &amp; Mailpit Delivery</div>
+  <img src="diagrams/08-seq-payment-pdf-email.svg" alt="Payment PDF Email Sequence" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Top flow traces payment → RabbitMQ → internal Feign lookups → Mailpit SMTP email; bottom-left shows direct authenticated browser PDF download.</div>
+  <div class="diagram-explain">
+    Notice that neither the RabbitMQ event nor the Gateway ever carries raw PDF bytes or patient emails in queue payloads; Notification pulls them just-in-time over private <code>/internal/**</code> endpoints. OpenPDF builds an A4 document containing clinic header, invoice status (<code>PENDING</code> or <code>PAID</code>), fee/discount/tax breakdown with <code>INR</code> labels, and payment reference details, showing <code>"Not available"</code> gracefully for any legacy rows lacking snapshots. If the SMTP server fails, <code>NotificationFailureRecorder</code> logs <code>FAILED</code> in a separate <code>REQUIRES_NEW</code> transaction before RabbitMQ retries and routes to DLQ—never impacting billing or booking.
+  </div>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Concurrent booking:</strong> pre-check + MySQL <code>uq_active_slot</code> catch → HTTP <code>409 Conflict</code>.</li>
+    <li><strong>Event safety:</strong> publish only <code>AFTER_COMMIT</code>; consume idempotently via <code>processed_events</code> + unique DB keys + DLQ.</li>
+    <li><strong>PDF &amp; Email split:</strong> Billing renders the PDF (<code>OpenPDF</code>); Notification fetches patient contact + PDF bytes via <code>/internal/**</code> tokens and sends to Mailpit.</li>
+  </ul>
+</div>
+<!-- SECTION 10 -->
+<h1 class="sec-title page-break">10. Database Design &amp; Real Migrations</h1>
+
+<p>MediDesk runs one MySQL 8.0 server (<code>:3307</code> on host) hosting four completely separate databases initialized by <code>docker/mysql-init/01-init.sql</code>. Flyway creates and evolves every table cleanly on startup (<code>ddl-auto: validate</code>).</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 9 — Database-per-Service ER Diagram (Exact Flyway Schemas)</div>
+  <img src="diagrams/09-er-diagram.svg" alt="MediDesk ER Diagram" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Each shaded zone is a separate database schema. Solid blue/amber arrows are real SQL foreign keys inside one DB; dashed gray arrows are plain numeric IDs pointing logically to another service's DB.</div>
+  <div class="diagram-explain">
+    Inside <code>auth_db</code>, <code>patients</code> and <code>doctors</code> link 1-to-1 to <code>users</code> via real foreign keys. Inside <code>scheduling_db</code>, <code>appointments</code> connects 1-to-many with <code>appointment_status_history</code>, while <code>doctor_id</code> and <code>patient_id</code> remain unlinked integers. In <code>billing_db</code>, <code>invoices</code> holds a 1-to-many foreign key to <code>payments</code> and an independent <code>processed_events</code> table for RabbitMQ deduplication. Note that the older file <code>docs/er-diagrams.md</code> mentioned draft names like <code>doctor_profiles</code> and <code>booking_ref</code>; this guide and diagram strictly follow the real Flyway SQL tables.
+  </div>
+</div>
+
+<h2>Every Table Explained (From Real V1 &amp; V2 Migrations)</h2>
+<table>
+  <thead>
+    <tr><th style="width:16%;">Database</th><th style="width:24%;">Table (Migration)</th><th style="width:60%;">What It Stores &amp; Key Constraint</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>auth_db</code></td><td><code>users</code> (V1 + V2)</td><td>Login accounts (<code>email UNIQUE</code>, BCrypt <code>password_hash</code>, <code>role</code> ENUM, <code>active</code>). V2 updated seeded admin name to Shubham Kumar without altering applied V1 checksum.</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>patients</code> (V1)</td><td>1-to-1 patient profile (<code>user_id UNIQUE FK</code>, <code>date_of_birth</code>, <code>gender</code>, <code>emergency_contact</code>).</td></tr>
+    <tr><td><code>auth_db</code></td><td><code>doctors</code> (V1)</td><td>1-to-1 doctor profile (<code>user_id UNIQUE FK</code>, <code>specialization</code> indexed, <code>consultation_fee DECIMAL(10,2)</code>, <code>active</code>).</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>doctor_availability</code> (V1)</td><td>Weekly working windows per doctor (<code>day_of_week</code> 1–7, <code>start_time</code>, <code>end_time</code>, <code>slot_minutes</code> 5–120).</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>doctor_leaves</code> (V1)</td><td>Specific leave dates (<code>UNIQUE(doctor_id, leave_date)</code>) excluded from slot generation.</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>appointments</code> (V1)</td><td>Bookings with <code>appointment_no UNIQUE</code>, <code>fee_snapshot</code>, <code>version</code> (<code>@Version</code>), and stored generated column <code>slot_lock</code> + <code>UNIQUE uq_active_slot</code>.</td></tr>
+    <tr><td><code>scheduling_db</code></td><td><code>appointment_status_history</code> (V1)</td><td>Immutable audit trail of every status change (<code>old_status</code>, <code>new_status</code>, <code>changed_by</code>, <code>note</code>, <code>changed_at</code>).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>invoices</code> (V1 + V2)</td><td>One bill per visit (<code>appointment_id UNIQUE</code>), <code>BigDecimal</code>-backed <code>DECIMAL(10,2)</code> amounts, <code>version</code>, plus V2 snapshots (<code>patient_name</code>, <code>doctor_name</code>, <code>specialization</code>, <code>appointment_no</code>, <code>slot_start</code>).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>payments</code> (V1)</td><td>Payment receipt rows (<code>invoice_id FK</code>, <code>amount > 0</code>, <code>method</code> CASH/CARD/UPI, <code>transaction_ref</code>, <code>received_by</code>).</td></tr>
+    <tr><td><code>billing_db</code></td><td><code>processed_events</code> (V1)</td><td>Stores handled RabbitMQ <code>event_id</code> PKs so duplicate <code>appointment.completed</code> events are ignored safely.</td></tr>
+    <tr><td><code>notification_db</code></td><td><code>notifications</code> (V1 + V2)</td><td>Audit log of emails (<code>event_id UNIQUE</code>, <code>status</code> PENDING/SENT/FAILED, <code>error_message</code>). V2 added <code>invoice_id</code> and <code>idempotency_key UNIQUE</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2>Four Crucial Database Rules</h2>
+<ul>
+  <li><strong>No Cross-Service Foreign Keys:</strong> MySQL cannot enforce foreign keys across independent schemas (<code>scheduling_db</code> cannot FK into <code>auth_db</code>). Each service stays deployable on its own; validity is checked via Feign API calls before inserting.</li>
+  <li><strong>Why <code>slot_lock</code> Uses a Generated Column:</strong> MySQL lacks PostgreSQL-style partial unique indexes (<code>WHERE status != 'CANCELLED'</code>). Storing <code>CASE WHEN status = 'CANCELLED' THEN NULL ELSE CONCAT(doctor_id, '_', ...) END</code> lets multiple cancelled bookings share the same time because SQL allows unlimited <code>NULL</code> values in a <code>UNIQUE</code> index!</li>
+  <li><strong>Why Snapshots (<code>fee_snapshot</code> &amp; Billing V2 Columns):</strong> If Dr. Sharma raises his fee from <code>500</code> to <code>700</code> next month, historical visits and PDFs must keep showing <code>INR 500.00</code> and his name without needing Auth to be online when generating a PDF.</li>
+  <li><strong>Optimistic Locking (<code>@Version</code>):</strong> Both <code>Appointment</code> and <code>Invoice</code> have an integer <code>version</code> column. If two receptionists edit the same appointment simultaneously, the second save throws <code>ObjectOptimisticLockingFailureException</code>, mapped by <code>GlobalExceptionHandler</code> to HTTP <code>409 Conflict</code>.</li>
+</ul>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Four separate schemas (<code>auth_db</code>, <code>scheduling_db</code>, <code>billing_db</code>, <code>notification_db</code>), zero cross-DB foreign keys.</li>
+    <li>Never edit an already-applied Flyway script (<code>V1</code>)—always add <code>V2__...sql</code> so Flyway checksum validation never fails.</li>
+    <li><code>slot_lock</code> (active booking uniqueness), <code>UNIQUE(appointment_id)</code> + <code>processed_events</code> (billing idempotency), and <code>@Version</code> (lost-update protection) keep data consistent.</li>
+  </ul>
+</div>
+
+<!-- SECTION 11 -->
+<h1 class="sec-title page-break">11. Key Concepts Explained Simply</h1>
+
+<p>Use this pattern whenever an interviewer asks about a concept: explain <em>what it is</em> in plain words, <em>why we needed it</em>, and <em>where it lives in MediDesk</em>.</p>
+
+<div class="concept-card">
+  <h3>1. Layered Architecture &amp; 2. DTOs (Data Transfer Objects)</h3>
+  <p><strong>What it is (Analogy):</strong> Like a restaurant: the waiter (<code>Controller</code>) takes clean orders (<code>Request DTO</code>), the chef (<code>Service</code>) cooks using recipes and rules, and the pantry manager (<code>Repository</code>) fetches ingredients (<code>Entity</code>). DTOs are printed menu cards—never raw kitchen containers.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Controllers only accept and return records like <code>BookAppointmentRequest</code> and <code>InvoiceResponse</code>, never JPA entities, so sensitive fields like <code>users.password_hash</code> never accidentally serialize to JSON.</p>
+</div>
+
+<div class="concept-card">
+  <h3>3. JWT &amp; Spring Security + 4. Role Checks vs. Object-Level Checks</h3>
+  <p><strong>What it is (Analogy):</strong> A JWT is a tamper-proof hospital wristband stamped with your ID and role. Role checks ask <em>"Are you a Doctor?"</em>; object-level checks ask <em>"Is this YOUR patient's appointment?"</em></p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Gateway's <code>JwtAuthFilter</code> verifies signature/expiry first, and every service repeats validation via <code>JwtAuthenticationFilter</code>. <code>@PreAuthorize</code> checks roles, while <code>AppointmentService.enforceReadAccess</code> and <code>InvoiceService.enforceReadAccess</code> block patients/doctors from reading someone else's ID (<code>403 Forbidden</code>).</p>
+</div>
+
+<div class="concept-card">
+  <h3>5. OpenFeign &amp; Resilience4j (Retry + Circuit Breaker)</h3>
+  <p><strong>What it is (Analogy):</strong> OpenFeign lets Java call another service's REST URL like a normal Java method; a Circuit Breaker is an electrical fuse that trips open when a downstream service fails repeatedly so threads don't hang waiting.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Used on <code>AuthDoctorGateway</code>, <code>AuthLookupGateway</code>, <code>AuthPatientGateway</code>, and <code>BillingPdfGateway</code>. When Auth is down, <code>@Retry</code> and <code>@CircuitBreaker</code> fall back cleanly to HTTP <code>503 Service Unavailable</code> instead of crashing Scheduling with an unhandled <code>500</code>.</p>
+</div>
+
+<div class="concept-card">
+  <h3>6. RabbitMQ &amp; Idempotency + 7. @Transactional &amp; AFTER_COMMIT</h3>
+  <p><strong>What it is (Analogy):</strong> RabbitMQ is a durable clinic postbox; idempotency means opening the same letter twice still creates only one bill. <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code> waits until the ink dries in MySQL before mailing the letter.</p>
+  <p style="margin-bottom:0;"><strong>In MediDesk:</strong> Scheduling commits <code>COMPLETED</code> first, then emits <code>appointment.completed</code>. Billing uses <code>processed_events</code> + <code>UNIQUE(appointment_id)</code>; Notification uses <code>idempotency_key</code> (<code>INVOICE_PAID:{id}</code>). Failed messages retry 3 times and land in a Dead-Letter Queue (DLQ) instead of being lost.</p>
+</div>
+
+<div class="concept-card">
+  <h3>8. Flyway + 9. Docker Compose + 10. CORS + 11. Correlation ID</h3>
+  <p><strong>In MediDesk:</strong> <strong>Flyway</strong> runs versioned SQL files (<code>V1</code>, <code>V2</code>) automatically at boot. <strong>Docker Compose</strong> runs all 9 containers on one internal bridge network (<code>mysql</code>, <code>rabbitmq</code>, <code>mailpit</code>, services, Nginx). <strong>CORS</strong> (<code>GatewayConfig.java</code>) allows only <code>localhost:5173</code> / <code>localhost:3000</code> and exposes <code>Content-Disposition</code> so Axios can read PDF filenames. <strong>Correlation ID</strong> (<code>X-Correlation-Id</code>) stamps every request at the Gateway, logs (<code>[corr=...]</code>), Feign calls, RabbitMQ headers, and error JSON so you can trace one request across all 5 microservices.</p>
+</div>
+
+<div class="concept-card">
+  <h3>12. React Hooks + 13. TanStack Query + 14. ProtectedRoute + 15. TypeScript Types</h3>
+  <p><strong>In MediDesk:</strong> Built-in hooks (<code>useState</code>, <code>useEffect</code>) and custom hooks (<code>useDebounce</code>, <code>useAuth</code>, <code>useChartTheme</code>) manage local UI state and theme colors. <strong>TanStack Query</strong> caches API responses (<code>['invoices']</code>, <code>['appointments']</code>), manages spinners, and invalidates stale lists after mutations. <strong>ProtectedRoute</strong> checks <code>isAuthenticated</code> and <code>allowedRoles</code> before rendering pages. <strong>TypeScript interfaces</strong> in <code>frontend/src/types/index.ts</code> catch field mismatches at compile time (<code>tsc -b</code>).</p>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>RBAC vs Object-level:</strong> <code>@PreAuthorize</code> checks role permissions; service methods verify record ownership (<code>patientId</code> / <code>doctorId</code>).</li>
+    <li><strong>Resilience vs Async:</strong> Feign + Resilience4j protects <em>synchronous</em> reads; <code>AFTER_COMMIT</code> + idempotency + DLQ protects <em>asynchronous</em> events.</li>
+    <li><code>X-Correlation-Id</code> connects browser → gateway → service logs → Feign → RabbitMQ → uniform error JSON.</li>
+  </ul>
+</div>
+
+<!-- SECTION 12 -->
+<h1 class="sec-title page-break">12. Code Walkthrough: Folder Map &amp; Real Code Excerpts</h1>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 10 — Monorepo Folder &amp; Layered Code Map</div>
+  <img src="diagrams/10-folder-code-map.svg" alt="Monorepo Folder and Code Map" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Left column shows top-level Maven modules and infra folders; center shows standard Java packages inside every service; right shows React feature folders under <code>frontend/src/</code>.</div>
+  <div class="diagram-explain">
+    Notice the consistent pattern across every microservice: controllers never talk to repositories directly, entities never leave the service boundary, and shared utilities like <code>JwtUtil</code>, <code>ErrorResponse</code>, and event records live in <code>common/</code> so services never copy-paste JWT signing logic. On the frontend, API helpers live in <code>src/api/</code>, screens stay organized by business domain in <code>src/features/</code>, and shared theme tokens live in <code>src/styles/theme.css</code>.
+  </div>
+</div>
+
+<h2>10 Essential Real Code Excerpts (Verbatim from Repository)</h2>
+
+<div class="code-walk-card">
+  <div class="code-path">1. Double-Booking DB Guard — services/scheduling-service/src/main/resources/db/migration/V1__init.sql (L35–38)</div>
+  <pre class="code-snippet">    slot_lock VARCHAR(40) GENERATED ALWAYS AS (
+        CASE WHEN status = 'CANCELLED' THEN NULL
+             ELSE CONCAT(doctor_id, '_', DATE_FORMAT(slot_start, '%Y%m%d%H%i')) END) STORED,
+    UNIQUE KEY uq_active_slot (slot_lock),</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> MySQL computes <code>slot_lock</code> automatically on every insert/update. When status is <code>CANCELLED</code>, <code>slot_lock</code> becomes <code>NULL</code> so another patient can rebook that time; otherwise it stores e.g. <code>"1_202612151030"</code> under a <code>UNIQUE KEY</code> so no two active bookings can collide.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">2. Concurrency Exception Mapping — services/scheduling-service/.../service/AppointmentService.java (L249–255)</div>
+  <pre class="code-snippet">        Appointment saved;
+        try {
+            saved = appointmentRepository.saveAndFlush(appointment);
+        } catch (DataIntegrityViolationException ex) {
+            throw new SlotAlreadyBookedException("Selected slot is no longer available");
+        }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> <code>saveAndFlush</code> forces Hibernate to hit MySQL immediately inside the transaction. If a parallel thread won <code>uq_active_slot</code> milliseconds earlier, Spring wraps the MySQL duplicate-key error in <code>DataIntegrityViolationException</code>, which we convert to HTTP <code>409 Conflict</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">3. Appointment Status State Machine — services/scheduling-service/.../service/AppointmentStatusPolicy.java (L19–32)</div>
+  <pre class="code-snippet">    static {
+        Map&lt;AppointmentStatus, Set&lt;AppointmentStatus&gt;&gt; map = new EnumMap&lt;&gt;(AppointmentStatus.class);
+        map.put(AppointmentStatus.BOOKED, Set.of(AppointmentStatus.CONFIRMED, AppointmentStatus.CANCELLED));
+        map.put(AppointmentStatus.CONFIRMED, Set.of(
+                AppointmentStatus.CHECKED_IN, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW));
+        map.put(AppointmentStatus.CHECKED_IN, Set.of(AppointmentStatus.COMPLETED));
+        map.put(AppointmentStatus.COMPLETED, Set.of());
+        map.put(AppointmentStatus.CANCELLED, Set.of());
+        map.put(AppointmentStatus.NO_SHOW, Set.of());
+        ALLOWED_TRANSITIONS = Map.copyOf(map);
+    }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> An immutable <code>EnumMap</code> declares every legal next status cleanly without messy nested <code>if</code> chains. Terminal states (<code>COMPLETED</code>, <code>CANCELLED</code>, <code>NO_SHOW</code>) map to empty sets so invalid transitions fail with HTTP <code>409</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">4. Gateway JWT &amp; Internal Route Filter — services/api-gateway/.../filter/JwtAuthFilter.java (L48–66)</div>
+  <pre class="code-snippet">        String path = exchange.getRequest().getURI().getPath();
+        if (path.startsWith("/internal/") || path.equals("/internal")) {
+            return writeError(exchange, HttpStatus.FORBIDDEN, "Internal endpoints are not exposed through the gateway");
+        }
+        if (isPublicPath(path)) {
+            return chain.filter(exchange);
+        }
+        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+            return writeError(exchange, HttpStatus.UNAUTHORIZED, "Missing or invalid Authorization header");
+        }
+        String token = authHeader.substring(BEARER_PREFIX.length());
+        if (!jwtUtil.isTokenValid(token)) {
+            return writeError(exchange, HttpStatus.UNAUTHORIZED, "Invalid or expired JWT token");
+        }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> First, any public call targeting <code>/internal/**</code> is rejected immediately with <code>403</code>. Public auth/health paths pass through; every other route must present a valid <code>Bearer</code> JWT or get a standard JSON <code>401</code> before ever reaching downstream services.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">5. After-Commit Event Publisher — services/scheduling-service/.../messaging/AppointmentEventPublisher.java (L25–42)</div>
+  <pre class="code-snippet">    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onAppointmentDomainEvent(AppointmentDomainEvent event) {
+        String correlationId = MDC.get(Headers.CORRELATION_ID_MDC_KEY);
+        try {
+            if (correlationId != null &amp;&amp; !correlationId.isBlank()) {
+                rabbitTemplate.convertAndSend(RabbitConstants.EXCHANGE_NAME, event.routingKey(),
+                        event.payload(), message -&gt; {
+                            message.getMessageProperties().setHeader(Headers.CORRELATION_ID_HEADER, correlationId);
+                            return message;
+                        });
+            } else {
+                rabbitTemplate.convertAndSend(RabbitConstants.EXCHANGE_NAME, event.routingKey(), event.payload());
+            }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Spring holds this listener until MySQL commits the booking/completion transaction. It also copies <code>X-Correlation-Id</code> from the thread's log context (<code>MDC</code>) into RabbitMQ message headers so Billing/Notification logs share the same trace ID.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">6. Idempotent Invoice Consumer — services/billing-service/.../service/InvoiceCreationService.java (L63–73)</div>
+  <pre class="code-snippet">        if (processedEventRepository.existsById(event.eventId())) {
+            log.info("Duplicate event ignored by processed_events: eventId={}", event.eventId());
+            return;
+        }
+        if (invoiceRepository.findByAppointmentId(event.appointmentId()).isPresent()) {
+            log.info("Invoice already exists for appointmentId={}; recording eventId={}",
+                    event.appointmentId(), event.eventId());
+            processedEventRepository.save(new ProcessedEvent(event.eventId()));
+            return;
+        }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Even if RabbitMQ delivers the same <code>appointment.completed</code> message twice (same <code>eventId</code>) or triggers a retry with a new <code>eventId</code> for the same appointment, both guards short-circuit cleanly before creating a duplicate invoice.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">7. Billing Calculation &amp; Discount Cap — services/billing-service/.../service/InvoiceService.java (L204–223)</div>
+  <pre class="code-snippet">        BigDecimal receptionistCap = fee.multiply(receptionistMaxDiscountPercent)
+                .divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        if (actor.role() == Role.RECEPTIONIST &amp;&amp; discount.compareTo(receptionistCap) &gt; 0) {
+            throw new AccessDeniedException("Receptionist discount cannot exceed ...");
+        }
+        BigDecimal tax = invoiceCreationService.calculateTax(fee, discount);
+        BigDecimal total = fee.subtract(discount).add(tax).setScale(2, RoundingMode.HALF_UP);</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> All currency math uses exact <code>BigDecimal</code> rounded to 2 decimal places (<code>HALF_UP</code>), never floating-point <code>double</code>. Receptionists exceeding 20% hit an <code>AccessDeniedException</code> (<code>403</code>); Admins bypass the cap and compute <code>total = fee - discount + tax</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">8. Invoice PDF Endpoint — services/billing-service/.../controller/InvoiceController.java (L65–76)</div>
+  <pre class="code-snippet">    public ResponseEntity&lt;byte[]&gt; downloadInvoicePdf(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser actor) {
+        InvoicePdfFile pdf = invoiceService.generateInvoicePdf(id, actor);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename("invoice-" + pdf.invoiceNo() + ".pdf")
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(pdf.content());
+    }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Uses Spring's <code>@AuthenticationPrincipal</code> to pass the logged-in user into <code>generateInvoicePdf</code> (enforcing patient/doctor ownership checks), then returns raw OpenPDF bytes with <code>application/pdf</code> and an attachment filename header.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">9. Resilience4j Feign Gateway — services/scheduling-service/.../client/AuthDoctorGateway.java (L22–26, 66–71)</div>
+  <pre class="code-snippet">    @Retry(name = "authService")
+    @CircuitBreaker(name = "authService", fallbackMethod = "fallbackGetDoctor")
+    public AuthDoctorResponse getDoctor(Long doctorId) {
+        return authServiceClient.getDoctor(doctorId);
+    }
+    private &lt;T&gt; T handleFailure(String target, Throwable ex) {
+        if (ex instanceof ResourceNotFoundException rnf) { throw rnf; }
+        throw new ServiceUnavailableException("Auth service is temporarily unavailable...");
+    }</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Retries transient errors first, then trips the circuit breaker if Auth stays unhealthy. Importantly, <code>404 ResourceNotFoundException</code> passes through honestly instead of pretending Auth is down; real outages map to HTTP <code>503</code>.</p>
+</div>
+
+<div class="code-walk-card">
+  <div class="code-path">10. Frontend Auth Guard &amp; Interceptor — axiosClient.ts (L16–22) &amp; ProtectedRoute.tsx (L18–26)</div>
+  <pre class="code-snippet">// axiosClient.ts
+axiosClient.interceptors.request.use((config) =&gt; {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (token) { config.headers.Authorization = `Bearer ${token}`; }
+  return config;
+});
+// ProtectedRoute.tsx
+if (!isAuthenticated || !user) return &lt;Navigate to="/login" state={{ from: location }} replace /&gt;;
+if (allowedRoles &amp;&amp; !allowedRoles.includes(user.role)) return &lt;Navigate to="/unauthorized" replace /&gt;;
+return &lt;Outlet /&gt;;</pre>
+  <p style="margin-bottom:0;"><strong>Line by line:</strong> Every Axios API call automatically injects the JWT from <code>localStorage</code> (and redirects to <code>/login</code> on <code>401</code>). Before rendering protected pages, <code>ProtectedRoute</code> kicks unauthenticated users to <code>/login</code> and wrong roles to <code>/unauthorized</code>.</p>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Every microservice enforces <code>Controller -&gt; Service -&gt; Repository -&gt; Entity/DTO</code> boundaries with zero entities exposed over HTTP.</li>
+    <li>Double-booking protection spans <strong>DB</strong> (<code>uq_active_slot</code>), <strong>Service</strong> (<code>saveAndFlush</code> + catch), and <strong>GlobalExceptionHandler</strong> (<code>409</code>).</li>
+    <li>Inter-service Feign calls preserve real <code>404</code> errors while converting downstream outages into clean <code>503</code> responses.</li>
+  </ul>
+</div>
+
+<!-- SECTION 13 -->
+<h1 class="sec-title page-break">13. Security Explained</h1>
+
+<p>MediDesk applies <strong>defense in depth</strong>: a request is never trusted purely because it passed through the frontend or API Gateway.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:20%;">Security Layer</th><th style="width:36%;">Mechanism Used in MediDesk</th><th style="width:44%;">Attack / Risk Prevented</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>API Gateway</strong></td><td><code>JwtAuthFilter</code> validates HS256 JWT + expiry; explicitly returns <code>403</code> on <code>/internal/**</code>.</td><td>Blocks unauthenticated access, expired/forged tokens, and external probing of internal service endpoints.</td></tr>
+    <tr><td><strong>Microservices</strong></td><td>Stateless <code>JwtAuthenticationFilter</code> + <code>@PreAuthorize</code> in every service.</td><td>Prevents privilege escalation or trusting unverified internal traffic if a service port is reached directly.</td></tr>
+    <tr><td><strong>Object Ownership</strong></td><td><code>enforceReadAccess</code> / <code>enforceStatusTransitionRules</code> check <code>patientId</code> or <code>doctorId</code> from JWT user ID.</td><td>Stops <strong>IDOR</strong> (Insecure Direct Object Reference)—Patient A cannot read/cancel/download Patient B's records (<code>403</code>).</td></tr>
+    <tr><td><strong>Internal Token</strong></td><td><code>InternalTokenFilter</code> requires secret <code>X-Internal-Token</code> header on <code>/internal/**</code> (<code>ROLE_INTERNAL</code>).</td><td>Prevents random callers on the Docker network from pulling patient emails or invoice PDFs without the service token.</td></tr>
+    <tr><td><strong>Passwords &amp; Secrets</strong></td><td>BCrypt password hashing (<code>users.password_hash</code>); secrets injected via env vars (<code>.env.example</code> committed, <code>.env</code> gitignored).</td><td>Protects passwords if DB dumps leak; prevents hardcoded JWT/DB/SMTP credentials in Git.</td></tr>
+    <tr><td><strong>Input, SQL &amp; HTML</strong></td><td>Jakarta Bean Validation (<code>@Valid</code>), JPA parameterized queries, <code>HtmlUtils.htmlEscape</code> in email templates.</td><td>Stops SQL injection, negative money/discount exploits, and HTML injection inside invoice emails.</td></tr>
+    <tr><td><strong>CORS &amp; Token Trade-off</strong></td><td><code>GatewayConfig</code> restricts CORS origins (<code>5173</code>, <code>3000</code>); CSRF disabled (stateless Bearer API).</td><td>Prevents unknown websites from calling APIs. <em>Known trade-off:</em> JWT in <code>localStorage</code> is simple vs CSRF, though exposed to XSS if a script ran.</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Authentication</strong> checks who you are (login + JWT); <strong>Authorization</strong> checks role (<code>@PreAuthorize</code>) AND record ownership (IDOR prevention).</li>
+    <li><code>/internal/**</code> routes (<code>/internal/users/{id}/contact</code>, <code>/internal/invoices/{id}/pdf</code>) are blocked by the Gateway and require <code>X-Internal-Token</code>.</li>
+    <li>Be ready to state the JWT <code>localStorage</code> trade-off honestly: immune to CSRF, requires XSS hygiene, upgradeable to HttpOnly cookies later.</li>
+  </ul>
+</div>
+<!-- SECTION 14 -->
+<h1 class="sec-title page-break">14. Testing Strategy &amp; Verified Results</h1>
+
+<p>MediDesk does not rely on manual clicking alone. Every critical invariant—concurrency locks, status transitions, resilience fallbacks, idempotent RabbitMQ consumption, internal tokens, PDF generation, and UI blob downloads—has automated tests that actually ran and passed.</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 11 — MediDesk Test Pyramid &amp; Observed Pass Counts</div>
+  <img src="diagrams/11-test-pyramid.svg" alt="MediDesk Test Pyramid" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> The pyramid on the left groups tests from fast unit tests at the base up to Docker-backed Testcontainers and manual Postman collections at the top; the card on the right lists exact per-module results observed in this workspace.</div>
+  <div class="diagram-explain">
+    Running <code>.\mvnw.cmd test</code> executes all <strong>133 backend tests</strong> across 6 Java modules (with Docker Desktop running for Testcontainers), and <code>npm test</code> in <code>frontend/</code> runs <strong>4 Vitest UI tests</strong>—a total of <strong>137 passing tests with zero skipped assertions</strong>. All 4 Postman collections under <code>docs/postman/</code> add manual end-to-end API verification with pre-configured environment variables. Note: live browser screenshots were omitted in this guide because the 6 app Docker containers were stopped to keep this documentation pass non-intrusive and free Docker RAM for Testcontainers.
+  </div>
+</div>
+
+<h2>What Each Key Test Proves</h2>
+<table>
+  <thead>
+    <tr><th style="width:28%;">Test Class / File</th><th style="width:20%;">Type &amp; Count</th><th style="width:52%;">Exact Behavior Verified</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>JwtUtilTest</code> (<code>common</code>)</td><td>Unit (<code>4/4</code>)</td><td>Validates HS256 JWT generation, role/userId parsing, and rejection of tampered or expired tokens.</td></tr>
+    <tr><td><code>AppointmentConcurrencyTest</code></td><td>MySQL 8 Testcontainer (<code>2/2</code>)</td><td>Fires <strong>10 simultaneous threads</strong> via <code>ExecutorService</code> + <code>CountDownLatch</code> at the same slot: asserts <strong>1 succeeds, 9 throw <code>SlotAlreadyBookedException</code> (<code>409</code>)</strong>, and cancelling frees the slot for re-booking.</td></tr>
+    <tr><td><code>AppointmentStatusPolicyTest</code> &amp; <code>SlotServiceTest</code></td><td>Unit (<code>2/2</code>, <code>6/6</code>)</td><td>Proves allowed/rejected state jumps, weekly slot slicing, leave exclusions, and existing-booking filtering.</td></tr>
+    <tr><td><code>AuthDoctorGatewayResilienceTest</code> &amp; <code>BillingPdfGatewayResilienceTest</code></td><td>Spring + Resilience4j (<code>2/2</code>, <code>2/2</code>)</td><td>Proves retries run inside the circuit breaker, <code>404</code> passes through directly, and Auth/Billing outages trip the breaker to return HTTP <code>503</code>.</td></tr>
+    <tr><td><code>BillingMessagingIntegrationTest</code></td><td>MySQL 8 + RabbitMQ Testcontainers (<code>2/2</code>)</td><td>Publishes duplicate <code>appointment.completed</code> events with the same <code>eventId</code> and proves strictly <strong>1 invoice row</strong> exists; sends malformed JSON and verifies routing to <code>billing.appointment.completed.dlq</code>.</td></tr>
+    <tr><td><code>InvoicePdfServiceTest</code> &amp; <code>InvoiceControllerTest</code></td><td>Unit &amp; MockMvc (<code>3/3</code>, <code>12/12</code>)</td><td>Checks <code>%PDF</code> output, <code>PAID</code> vs <code>PENDING</code> totals (<code>INR</code>), <code>"Not available"</code> fallback on missing snapshots, plus <code>200</code>/<code>401</code>/<code>403</code>/<code>404</code>/<code>429</code> responses.</td></tr>
+    <tr><td><code>InternalUserControllerTest</code> &amp; <code>InternalInvoiceControllerTest</code></td><td>MockMvc (<code>4/4</code>, <code>3/3</code>)</td><td>Proves <code>/internal/**</code> rejects missing or invalid <code>X-Internal-Token</code> headers with HTTP <code>401</code> and succeeds with the shared token.</td></tr>
+    <tr><td><code>NotificationServiceTest</code> &amp; <code>NotificationEventListenerTest</code></td><td>Unit (<code>5/5</code>, <code>1/1</code>)</td><td>Verifies PDF-attached multipart email creation, duplicate suppression via <code>idempotencyKey</code>, toggle flags, and <code>FAILED</code> DB logging + DLQ rejection on mail errors.</td></tr>
+    <tr><td><code>InvoiceDownload.test.tsx</code></td><td>Vitest + RTL (<code>4/4</code>)</td><td>Mocks Axios to verify <code>responseType: 'blob'</code>, <code>URL.revokeObjectURL</code>, friendly <code>403</code>/network errors, and staff-only <em>Email me a copy</em> resend.</td></tr>
+  </tbody>
+</table>
+
+<h3>Commands to Run All Tests Locally</h3>
+<pre class="code-snippet">.\mvnw.cmd test                  # Runs all 133 backend tests (requires Docker Desktop for Testcontainers)
+Set-Location frontend; npm test; npm run build   # Runs 4 Vitest UI tests + TypeScript &amp; Vite build</pre>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>137 automated tests passed (133 backend + 4 frontend), 0 skipped</strong>—never claim tests pass unless you actually run them after your final code edit.</li>
+    <li><code>AppointmentConcurrencyTest</code> proves real MySQL 8 <code>slot_lock</code> behavior under 10 threads; H2 could not test MySQL generated columns accurately.</li>
+    <li><code>BillingMessagingIntegrationTest</code> proves real RabbitMQ duplicate-event idempotency and dead-letter queue behavior end to end.</li>
+  </ul>
+</div>
+
+<!-- SECTION 15 -->
+<h1 class="sec-title page-break">15. Deployment: Local Docker Compose &amp; AWS Plan</h1>
+
+<p>MediDesk is fully containerized for local single-command startup using <code>docker/docker-compose.yml</code>. Cloud hosting on AWS is documented here honestly as a <strong>planned target</strong>—no Terraform, ECS, or GitHub Actions YAML files exist in the repository today.</p>
+
+<div class="diagram-block">
+  <div class="diagram-title">Diagram 12 — Implemented Docker Compose vs. Planned AWS Cloud Architecture</div>
+  <img src="diagrams/12-docker-aws-deployment.svg" alt="Docker Compose and Planned AWS Deployment" class="diagram-img"/>
+  <div class="diagram-caption"><strong>How to read this:</strong> Solid teal left panel shows the 9 real containers defined in <code>docker/docker-compose.yml</code>; dashed gray right panel shows how each piece would map to AWS managed services in a future cloud rollout.</div>
+  <div class="diagram-explain">
+    Locally, <code>docker compose -f docker/docker-compose.yml up --build -d</code> builds multi-stage Docker images for the four services, the gateway, and Nginx-served React frontend alongside MySQL 8, RabbitMQ, and Mailpit. Docker Compose service DNS names (such as <code>http://auth-service:8081</code> and <code>mysql:3306</code>) replace Kubernetes or Eureka service discovery cleanly. Only ports <code>3000</code> (UI), <code>8080</code> (Gateway), <code>8081–8084</code> (for local Swagger inspection), <code>3307</code> (MySQL), <code>15672</code> (RabbitMQ UI), and <code>8025</code> (Mailpit UI) are mapped on the host. In a future AWS deployment (planned), the static React build would sit on S3 + CloudFront (or Vercel), containers on ECS Fargate or an EC2 Docker host behind an HTTPS Application Load Balancer, databases on Amazon RDS MySQL, RabbitMQ on Amazon MQ, and emails on Amazon SES.
+  </div>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Implemented today:</strong> 9-container <code>docker/docker-compose.yml</code> with MySQL healthchecks, Flyway auto-migrations, and JVM heap caps (<code>-Xmx256m</code>).</li>
+    <li><strong>Planned only:</strong> AWS ECS/RDS/Amazon MQ/SES and CI/CD pipelines—never imply in an interview that MediDesk is already live on AWS if it isn't.</li>
+    <li>Containerized startup needs a copied <code>.env</code> (from <code>.env.example</code>) so zero secrets are baked into Docker images.</li>
+  </ul>
+</div>
+
+<!-- SECTION 16 -->
+<h1 class="sec-title page-break">16. Real Challenges &amp; How They Were Solved</h1>
+
+<p>Interviewers can tell immediately if you actually debugged a system versus just copying a tutorial. Every challenge below came directly from building and testing this repository.</p>
+
+<table>
+  <thead>
+    <tr><th style="width:24%;">Challenge Encountered</th><th style="width:36%;">Root Cause in MediDesk</th><th style="width:40%;">Exact Fix Applied (Verified in Repo)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>1. Rebooking Cancelled Slots</strong></td><td>A plain <code>UNIQUE(doctor_id, slot_start)</code> blocks re-booking even after a patient cancels.</td><td>Added MySQL stored generated column <code>slot_lock</code> returning <code>NULL</code> when <code>status='CANCELLED'</code> (since SQL allows multiple <code>NULL</code>s in a unique index).</td></tr>
+    <tr><td><strong>2. Resilience4j Aspect Ordering</strong></td><td>In <code>BillingPdfGatewayResilienceTest</code>, placing <code>CircuitBreaker</code> outer without explicit aspect order caused <code>Retry</code> and <code>CircuitBreaker</code> priority confusion (4 calls instead of 8).</td><td>Configured explicit Spring Boot 3 aspect orders (<code>circuit-breaker-aspect-order</code> &lt; <code>retry-aspect-order</code>) so retries run inside the breaker cleanly.</td></tr>
+    <tr><td><strong>3. Browser Couldn't Read PDF Filenames</strong></td><td>Browser Axios requests with <code>responseType: 'blob'</code> could not inspect <code>Content-Disposition</code> across CORS, and <code>403</code> error JSON arrived wrapped inside a <code>Blob</code>.</td><td>Added <code>HttpHeaders.CONTENT_DISPOSITION</code> to <code>GatewayConfig</code> CORS <code>exposedHeaders</code> and built <code>extractDownloadErrorMessage</code> in <code>fileDownload.ts</code> to await <code>blob.text()</code>.</td></tr>
+    <tr><td><strong>4. Self-Contained Invoice PDFs</strong></td><td>Original V1 <code>invoices</code> table only stored IDs, forcing Billing to depend synchronously on Auth during PDF rendering.</td><td>Extended <code>AppointmentEvent</code> and added Flyway <code>V2__add_invoice_snapshots.sql</code> (<code>patient_name</code>, <code>doctor_name</code>, <code>specialization</code>, <code>appointment_no</code>, <code>slot_start</code>) with <code>"Not available"</code> fallback.</td></tr>
+    <tr><td><strong>5. Flyway Checksum Errors on Seed Edits</strong></td><td>Editing an already-applied <code>V1__init.sql</code> migration breaks Flyway validation on existing databases.</td><td>Preserved <code>V1</code> untouched and created immutable follow-up migrations (e.g. <code>V2__update_admin_full_name.sql</code>).</td></tr>
+    <tr><td><strong>6. Testcontainers Memory Limits</strong></td><td>Docker Desktop VM (~3.68 GiB RAM) ran out of headroom when all 8 compose containers and Testcontainers ran simultaneously.</td><td>Capped container JVMs (<code>-Xmx256m</code>) in <code>docker-compose.yml</code> and documented stopping app containers before running Testcontainers.</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Talk about real debugging wins: <code>slot_lock</code> <code>NULL</code> semantics, Resilience4j aspect ordering, CORS <code>Content-Disposition</code>, and Blob JSON error parsing.</li>
+    <li>Always follow Flyway's golden rule: <strong>never edit an applied migration</strong>—append a <code>V2__</code> script instead.</li>
+    <li>Stopping app containers frees Docker VM memory for MySQL + RabbitMQ Testcontainers on a laptop.</li>
+  </ul>
+</div>
+
+<!-- SECTION 17 -->
+<h1 class="sec-title">17. Honest Limitations &amp; Future Improvements</h1>
+
+<p>Knowing your system's weaknesses is a senior-engineer trait. State these limits calmly before an interviewer discovers them.</p>
+
+<ul>
+  <li><strong>No Transactional Outbox Pattern (Event-Loss Window):</strong> <code>AppointmentEventPublisher</code> publishes inside <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code>. If the JVM crashes right after MySQL commits but before RabbitMQ receives the message, the event is lost. <em>Fix:</em> write events into an <code>outbox_events</code> table inside the same DB transaction and relay asynchronously.</li>
+  <li><strong>In-Memory Email Cooldown &amp; Un-Locked Cron Job:</strong> <code>InvoiceService.lastResendByInvoice</code> (<code>ConcurrentHashMap</code>) and <code>ReminderJob</code> (<code>@Scheduled</code>) work only on a single service instance. <em>Fix:</em> use Redis TTLs for cooldowns and <strong>ShedLock</strong> (or Quartz) so scaled instances don't send duplicate reminders.</li>
+  <li><strong>No Gateway Rate Limiting:</strong> <code>api-gateway</code> has no Redis/token-bucket rate limiter (<code>RequestRateLimiter</code>), leaving login and booking endpoints unthrottled under abuse.</li>
+  <li><strong>Missing Planned Endpoints (User CRUD, CSV Export, Refunds, Refresh Tokens):</strong> Only doctor CRUD exists in admin UI; reports return JSON only (no CSV); invoices allow full payment only (<code>PENDING -> PAID</code>, no partial payment or refund endpoint); JWTs use 1-hour expiry stored in <code>localStorage</code> without refresh-token rotation or an HttpOnly cookie.</li>
+</ul>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Pair every limitation with its exact engineering fix: <strong>AFTER_COMMIT -> Outbox</strong>, <strong>HashMap/Cron -> Redis + ShedLock</strong>, <strong>localStorage JWT -> HttpOnly cookie + refresh tokens</strong>.</li>
+    <li>Be upfront about skipped optional blueprint features: CSV export, Admin user CRUD, Invoice refunds, and AWS/CI manifests.</li>
+    <li>Frame limits as deliberate MVP scoping for one student rather than accidents.</li>
+  </ul>
+</div>
+
+<!-- SECTION 18 -->
+<h1 class="sec-title page-break">18. 5-Minute Live Demo Script</h1>
+
+<p>Before starting, ensure all 9 containers are up (<code>docker compose -f docker/docker-compose.yml up -d</code>) and open two browser tabs: <strong>MediDesk UI</strong> (<code>http://localhost:3000</code> or <code>:5173</code>) and <strong>Mailpit</strong> (<code>http://localhost:8025</code>). Demo accounts are configured in <code>.env.example</code> via <code>DEMO_USER_PASSWORD</code> (never hardcode real passwords).</p>
+
+<table>
+  <thead>
+    <tr><th style="width:12%;">Time</th><th style="width:26%;">Screen &amp; Demo Account</th><th style="width:32%;">Exact Clicks</th><th style="width:30%;">What to Say Out Loud</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>0:00–1:00</strong></td><td><code>/login</code> → <code>/doctors</code><br/>(<code>patient@medidesk.local</code>)</td><td>Log in as patient Rohan Verma; click <strong>Book Appointment</strong>, search doctors, pick tomorrow's open slot for Dr. Vikram Sharma, click <strong>Confirm Booking</strong>.</td><td>"Notice free slots are computed live from availability minus leaves and existing bookings. Confirming creates an appointment with <code>fee_snapshot</code> and protects the slot in MySQL."</td></tr>
+    <tr><td><strong>1:00–2:00</strong></td><td><code>/appointments</code><br/>(<code>reception@medidesk.local</code>)</td><td>Switch to Receptionist Priya Nair, filter appointments, click <strong>Confirm</strong> then <strong>Check In</strong> on Rohan's booking.</td><td>"Status transitions are enforced by <code>AppointmentStatusPolicy</code>. Patients cannot skip steps, and every state change writes an audit row."</td></tr>
+    <tr><td><strong>2:00–3:00</strong></td><td><code>/appointments/:id</code><br/>(<code>dr.sharma@medidesk.local</code>)</td><td>Switch to Dr. Sharma, open today's checked-in visit, click <strong>Complete Consultation</strong>.</td><td>"Only the assigned doctor or an admin can mark <code>COMPLETED</code>. That commits first, then emits <code>appointment.completed</code> via <code>AFTER_COMMIT</code> to RabbitMQ."</td></tr>
+    <tr><td><strong>3:00–4:15</strong></td><td><code>/invoices</code> &amp; <code>Mailpit :8025</code><br/>(<code>reception@medidesk.local</code>)</td><td>Open <strong>Invoices</strong>, view the auto-generated invoice, apply a 10% discount, record full <code>UPI</code> payment, click <strong>Download PDF</strong> and check Mailpit.</td><td>"Billing created one invoice idempotently using <code>BigDecimal</code>. Paying emits <code>invoice.paid</code>, so Notification fetches internal contact + PDF bytes and emails the receipt into Mailpit."</td></tr>
+    <tr><td><strong>4:15–5:00</strong></td><td><code>/dashboard</code> &amp; Theme Toggle<br/>(<code>admin@medidesk.local</code>)</td><td>Log in as Admin Shubham Kumar, show the Recharts revenue &amp; no-show charts, and toggle Light/Dark mode in the top navbar.</td><td>"Admin sees clinic-wide analytics, manages doctor fees without altering old invoices, and charts react live to Light/Dark CSS tokens."</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Test your seeded login credentials once 5 minutes before the interview using the env var configured in <code>.env.example</code>.</li>
+    <li>Keep <strong>Mailpit</strong> (<code>http://localhost:8025</code>) open in a second tab—watching the PDF receipt appear live impresses interviewers immediately.</li>
+    <li>Have one terminal ready to show <code>docker compose ps</code> or run <code>AppointmentConcurrencyTest</code> if asked for proof.</li>
+  </ul>
+</div>
+<!-- SECTION 19 -->
+<h1 class="sec-title page-break">19. Interview Questions &amp; Answers (45 Grouped + Tough Follow-Ups)</h1>
+
+<p>Practice giving answers in 2–3 sentences: state the concrete MediDesk rule or file first, then mention the trade-off.</p>
+
+<h2>Group 1 — Project Overview</h2>
+<div class="qa-item"><p class="qa-q">Q1. What problem does MediDesk solve?</p><p class="qa-a">Manual clinic registers allow double bookings, bookings on doctor leave days, and missed or miscalculated bills. MediDesk connects real doctor slot availability, atomic booking locks, and event-driven invoicing with PDF receipts.</p></div>
+<div class="qa-item"><p class="qa-q">Q2. Who are the four user roles?</p><p class="qa-a"><code>PATIENT</code>, <code>RECEPTIONIST</code>, <code>DOCTOR</code>, and <code>ADMIN</code>. Patients book and download their own bills; receptionists manage desk check-ins and payments; doctors manage schedules and complete visits; admins onboard doctors and view revenue reports.</p></div>
+<div class="qa-item"><p class="qa-q">Q3. What is the single hardest bug your system prevents?</p><p class="qa-a">Two people booking the exact same doctor slot at the same millisecond. I prevent it with a MySQL stored generated column <code>slot_lock</code> under a <code>UNIQUE</code> constraint and map duplicate-key errors to HTTP <code>409</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q4. Are all features in the original blueprint built?</p><p class="qa-a">All core features plus optional reminders, OpenPDF invoices, Mailpit emails, and light/dark UI are built. Optional CSV report export, general user CRUD (beyond doctors), invoice refunds, gateway rate limiting, and AWS/CI manifests were intentionally left out.</p></div>
+
+<h2>Group 2 — Architecture</h2>
+<div class="qa-item"><p class="qa-q">Q5. What are the services and ports in MediDesk?</p><p class="qa-a"><code>api-gateway</code> (<code>8080</code>), <code>auth-service</code> (<code>8081</code>), <code>scheduling-service</code> (<code>8082</code>), <code>billing-service</code> (<code>8083</code>), and <code>notification-service</code> (<code>8084</code>), plus a shared <code>common</code> JAR module.</p></div>
+<div class="qa-item"><p class="qa-q">Q6. Why are slots and appointments in the same service?</p><p class="qa-a">Double-booking checks and appointment inserts need one database transaction and one unique constraint. Splitting them across services would create a distributed transaction on the most critical rule.</p></div>
+<div class="qa-item"><p class="qa-q">Q7. Why does API Gateway exist if services also check JWTs?</p><p class="qa-a">The Gateway centralizes routing, CORS, correlation IDs, <code>/internal/**</code> blocking, and early invalid-token rejection, while downstream validation ensures defense in depth if internal ports are ever reached directly.</p></div>
+<div class="qa-item"><p class="qa-q">Q8. How did you decide between REST (Feign) and RabbitMQ events?</p><p class="qa-a">Use Feign REST when the caller needs an immediate answer (doctor fee at booking, PDF bytes before emailing). Use RabbitMQ events when another service reacts later without blocking the user (invoice generation, email sending).</p></div>
+<div class="qa-item"><p class="qa-q">Q9. Why is there no Eureka service discovery or Kubernetes?</p><p class="qa-a">Docker Compose provides built-in DNS service names (<code>auth-service:8081</code>), keeping the footprint small enough for a single student laptop while retaining clean microservice boundaries.</p></div>
+
+<h2>Group 3 — Spring Boot</h2>
+<div class="qa-item"><p class="qa-q">Q10. How is each Spring Boot service structured?</p><p class="qa-a">Six layers: <code>controller</code> (HTTP/validation), <code>service</code> (rules/transactions), <code>repository</code> (JPA), <code>entity</code>, <code>dto</code>, plus <code>exception</code> (<code>@RestControllerAdvice</code>) and <code>security</code>/<code>client</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q11. Why use DTOs instead of returning JPA Entities?</p><p class="qa-a">DTOs hide internal fields like <code>password_hash</code>, decouple API JSON from database columns, and let Jakarta Bean Validation (<code>@Valid</code>) run cleanly on request inputs.</p></div>
+<div class="qa-item"><p class="qa-q">Q12. How do errors look across all services?</p><p class="qa-a"><code>GlobalExceptionHandler</code> in every service and Gateway's <code>GatewayErrorWebExceptionHandler</code> return <code>ErrorResponse</code> JSON: <code>{timestamp, status, error, message, path, correlationId}</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q13. How does Resilience4j work when Auth Service is down?</p><p class="qa-a"><code>AuthDoctorGateway</code> wraps Feign calls with <code>@Retry</code> and <code>@CircuitBreaker</code>. Real <code>404</code>s rethrow normally; connection failures or open circuits invoke the fallback and return HTTP <code>503</code> fast.</p></div>
+
+<h2>Group 4 — Security</h2>
+<div class="qa-item"><p class="qa-q">Q14. What claims are inside your JWT?</p><p class="qa-a">Generated in <code>common/JwtUtil.java</code>: <code>sub</code> (numeric user ID), <code>email</code>, <code>role</code>, issued-at, and 1-hour default expiration (<code>3600000 ms</code>), signed with HS256 using <code>JWT_SECRET</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q15. Explain role checks vs. object-level checks in MediDesk.</p><p class="qa-a"><code>@PreAuthorize</code> checks the role (e.g., only Receptionist/Admin can record payment). Object-level checks inside <code>AppointmentService</code> and <code>InvoiceService</code> compare the token's user profile ID against the record's <code>patientId</code> or <code>doctorId</code> so Patient A cannot view Patient B's PDF (<code>403</code>).</p></div>
+<div class="qa-item"><p class="qa-q">Q16. How are internal service-to-service endpoints protected?</p><p class="qa-a">First, <code>JwtAuthFilter</code> in Gateway rejects any public request to <code>/internal/**</code> with <code>403</code>. Second, <code>InternalTokenFilter</code> on Auth and Billing requires the shared <code>X-Internal-Token</code> env secret (<code>401</code> if missing).</p></div>
+<div class="qa-item"><p class="qa-q">Q17. How do you store passwords and prevent hardcoded secrets?</p><p class="qa-a">Passwords use BCrypt (<code>BCryptPasswordEncoder</code>). JWT secret, DB password, internal token, and SMTP config come from environment variables with safe placeholders in <code>.env.example</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q18. Why is CSRF disabled, and what is the localStorage trade-off?</p><p class="qa-a">CSRF protects cookie-based sessions; MediDesk uses stateless Bearer headers. The trade-off is that <code>localStorage</code> is readable by JavaScript (XSS risk), whereas HttpOnly cookies require CSRF tokens.</p></div>
+
+<h2>Group 5 — Database</h2>
+<div class="qa-item"><p class="qa-q">Q19. How does a cancelled slot become bookable again if slots are unique?</p><p class="qa-a"><code>slot_lock</code> is a MySQL generated column that becomes <code>NULL</code> when <code>status = 'CANCELLED'</code>. Because SQL unique indexes allow multiple <code>NULL</code> values, cancelled rows stop blocking that time slot.</p></div>
+<div class="qa-item"><p class="qa-q">Q20. Why store <code>fee_snapshot</code> on appointments and names on invoices?</p><p class="qa-a">Doctor fee or name updates must never alter historical visits or printed PDFs, and snapshots remove runtime calls to Auth when Billing generates PDFs.</p></div>
+<div class="qa-item"><p class="qa-q">Q21. Why use <code>BigDecimal</code> instead of <code>double</code>?</p><p class="qa-a">Binary floating-point types like <code>double</code> create rounding errors (<code>0.1 + 0.2 != 0.3</code>). <code>BigDecimal</code> with <code>RoundingMode.HALF_UP</code> paired with MySQL <code>DECIMAL(10,2)</code> guarantees exact rupee/paise math.</p></div>
+<div class="qa-item"><p class="qa-q">Q22. How does optimistic locking work in MediDesk?</p><p class="qa-a"><code>Appointment</code> and <code>Invoice</code> include a <code>@Version</code> column. Concurrent updates increment version and fail the second writer with <code>ObjectOptimisticLockingFailureException</code>, mapped to HTTP <code>409</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q23. What happens if you edit a Flyway <code>V1__init.sql</code> file after deployment?</p><p class="qa-a">Flyway compares stored SHA checksums on boot and fails startup. Always add a new versioned migration (<code>V2__...sql</code>), as done for admin name updates and invoice snapshot columns.</p></div>
+
+<h2>Group 6 — Messaging</h2>
+<div class="qa-item"><p class="qa-q">Q24. Why publish RabbitMQ events with <code>AFTER_COMMIT</code>?</p><p class="qa-a">If Scheduling publishes before committing and then rolls back (or before commit finishes), Billing receives a phantom completion event for an appointment that doesn't exist in MySQL.</p></div>
+<div class="qa-item"><p class="qa-q">Q25. How do you guarantee Billing creates strictly one invoice per visit?</p><p class="qa-a">Two guards: <code>processed_events(event_id PK)</code> ignores redeliveries of the same event, and <code>UNIQUE(appointment_id)</code> on <code>invoices</code> stops two different events for the same appointment.</p></div>
+<div class="qa-item"><p class="qa-q">Q26. How does Notification stay idempotent for emails?</p><p class="qa-a"><code>notifications.idempotency_key</code> stores a unique key such as <code>INVOICE_CREATED:42</code> or <code>INVOICE_PAID:42</code> (Flyway V2), checked before rendering PDF attachments or calling SMTP.</p></div>
+<div class="qa-item"><p class="qa-q">Q27. What happens if RabbitMQ consumer fails repeatedly?</p><p class="qa-a">Manual acknowledgment with Spring AMQP retries failed messages 3 times with backoff, then sends <code>basicNack(requeue=false)</code> so the message moves safely to the Dead-Letter Queue (<code>.dlq</code>).</p></div>
+<div class="qa-item"><p class="qa-q">Q28. Why not attach the PDF bytes inside the RabbitMQ JSON event?</p><p class="qa-a">Large binary blobs bloat broker memory and slow down queues. Keeping events lightweight (<code>invoiceId</code>) lets Notification fetch PDFs on demand only when email delivery is enabled.</p></div>
+
+<h2>Group 7 — React &amp; TypeScript</h2>
+<div class="qa-item"><p class="qa-q">Q29. How does Axios handle expired JWTs and PDF downloads?</p><p class="qa-a"><code>axiosClient</code> injects the Bearer header on every request, clears <code>medidesk_token</code> and redirects to <code>/login</code> on <code>401</code>, and uses <code>responseType: 'blob'</code> with <code>URL.revokeObjectURL</code> for PDFs.</p></div>
+<div class="qa-item"><p class="qa-q">Q30. Why use TanStack Query instead of plain <code>useEffect</code> fetch?</p><p class="qa-a">TanStack Query handles caching, deduplication, loading/error states, and automatic list refreshes via <code>invalidateQueries</code> after booking, status transitions, or payments.</p></div>
+<div class="qa-item"><p class="qa-q">Q31. How do forms validate inputs before hitting the backend?</p><p class="qa-a">React Hook Form binds inputs to Zod schemas, displaying inline validation errors instantly while inferring exact TypeScript payload types.</p></div>
+<div class="qa-item"><p class="qa-q">Q32. How do charts update dynamically when toggling Light and Dark mode?</p><p class="qa-a"><code>ThemeContext</code> toggles <code>data-bs-theme</code> on <code>&lt;html&gt;</code>, updating CSS tokens; custom hook <code>useChartTheme</code> reads those CSS variables live so Recharts axes, tooltips, and grid lines stay readable.</p></div>
+<div class="qa-item"><p class="qa-q">Q33. Why use TypeScript interfaces in <code>src/types/index.ts</code>?</p><p class="qa-a">Interfaces mirror backend DTOs (<code>Appointment</code>, <code>Invoice</code>, <code>Page&lt;T&gt;</code>). When <code>tsc -b</code> runs during build, missing or misspelled properties fail compilation before runtime.</p></div>
+
+<h2>Group 8 — Testing</h2>
+<div class="qa-item"><p class="qa-q">Q34. How many automated tests exist and did they pass?</p><p class="qa-a">133 backend tests across 6 Java modules (<code>.\mvnw.cmd test</code>) plus 4 Vitest frontend tests (<code>npm test</code>), all passing with 0 skipped.</p></div>
+<div class="qa-item"><p class="qa-q">Q35. How did you prove double-booking prevention works?</p><p class="qa-a"><code>AppointmentConcurrencyTest</code> launches a real MySQL 8 Testcontainer, spawns 10 concurrent threads using a <code>CountDownLatch</code> so all hit <code>bookAppointment</code> together, and asserts 1 wins while 9 fail with <code>SlotAlreadyBookedException</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q36. Why use Testcontainers instead of H2 for integration tests?</p><p class="qa-a">H2 cannot accurately emulate MySQL 8 stored generated columns with <code>DATE_FORMAT</code>, and MockRabbit cannot test real broker dead-letter exchange routing.</p></div>
+<div class="qa-item"><p class="qa-q">Q37. How did you test PDF generation and error handling in React?</p><p class="qa-a">Backend <code>InvoicePdfServiceTest</code> parses generated OpenPDF text (<code>%PDF</code>, <code>INR</code>, <code>PAID</code>/<code>PENDING</code>, <code>"Not available"</code>); frontend <code>InvoiceDownload.test.tsx</code> mocks Axios Blob responses and <code>403</code>/network errors.</p></div>
+
+<h2>Group 9 — Docker &amp; AWS</h2>
+<div class="qa-item"><p class="qa-q">Q38. How does one Docker Compose command start the entire clinic?</p><p class="qa-a"><code>docker-compose.yml</code> runs MySQL (initialized via <code>01-init.sql</code>), RabbitMQ, Mailpit, and all 5 Spring Boot + 1 Nginx container with health checks ensuring services wait for MySQL and RabbitMQ.</p></div>
+<div class="qa-item"><p class="qa-q">Q39. Why use multi-stage Dockerfiles?</p><p class="qa-a">Stage 1 uses Maven/Node to compile JARs or static assets; Stage 2 copies only the slim artifact into a JRE 21 Alpine or Nginx Alpine runtime image, shrinking image size cleanly.</p></div>
+<div class="qa-item"><p class="qa-q">Q40. What is Mailpit and why include it?</p><p class="qa-a">Mailpit is a local SMTP test container (<code>1025</code>) with a web inbox (<code>8025</code>) that catches outgoing MediDesk emails and lets us preview HTML bodies and download attached invoice PDFs without external SMTP credentials.</p></div>
+<div class="qa-item"><p class="qa-q">Q41. How would you deploy MediDesk to AWS?</p><p class="qa-a">Serve React via S3 + CloudFront, run Spring Boot containers in ECS Fargate behind an Application Load Balancer, replace local containers with RDS MySQL, Amazon MQ (RabbitMQ), and Amazon SES, and store secrets in AWS Secrets Manager.</p></div>
+
+<h2>Group 10 — Teamwork &amp; Challenges</h2>
+<div class="qa-item"><p class="qa-q">Q42. How did you debug correlation across 5 services?</p><p class="qa-a"><code>CorrelationIdFilter</code> puts <code>X-Correlation-Id</code> into Logback MDC (<code>[corr=...]</code>), Feign forwards the header, RabbitMQ publisher copies it into AMQP headers, and listeners restore it in MDC.</p></div>
+<div class="qa-item"><p class="qa-q">Q43. Why couldn't Axios read the error message on a failed PDF download at first?</p><p class="qa-a">Because <code>responseType: 'blob'</code> makes Axios wrap even <code>403</code> JSON error payloads inside a <code>Blob</code> object, and CORS blocked reading <code>Content-Disposition</code> until exposed in <code>GatewayConfig</code>.</p></div>
+<div class="qa-item"><p class="qa-q">Q44. Why did Resilience4j tests need explicit aspect ordering?</p><p class="qa-a">In Spring Boot 3, if Retry wraps outside CircuitBreaker instead of inside it, retries keep hitting an open circuit incorrectly. Setting explicit aspect order made Retry execute cleanly inside CircuitBreaker.</p></div>
+<div class="qa-item"><p class="qa-q">Q45. If an Indian Rupee symbol renders as a broken box in PDFs, how did you avoid it?</p><p class="qa-a">Standard Type 1 Helvetica PDF fonts lack the <code>₹</code> glyph, so <code>InvoicePdfService</code> prints explicit <code>INR 500.00</code> instead of risking broken character boxes across platforms.</p></div>
+
+<h2>Tough Follow-Up Questions (Be Ready for These!)</h2>
+<div class="box">
+  <p><strong>Q46. Why microservices for a single small clinic? Isn't that over-engineering?</strong><br/>
+  <em>Honest answer:</em> Yes—for one real-world small clinic, a well-modularized monolith would be simpler and cheaper to host. I used 4 microservices here because the project intentionally demonstrates service boundaries, database isolation, Resilience4j fault isolation, and async RabbitMQ billing where scheduling concurrency, financial integrity, and slow email delivery separate cleanly.</p>
+
+  <p><strong>Q47. What would break first under heavy clinic load (10,000+ concurrent users)?</strong><br/>
+  <em>Honest answer:</em> Two things first: (1) synchronous Feign calls from Scheduling/Billing/Notification to <code>auth_db</code> under high read traffic (fix: add Redis caching for doctor profiles + scale stateless app replicas behind Gateway), and (2) <code>ReminderJob</code> and <code>lastResendByInvoice</code> running in-memory per instance (fix: add ShedLock + Redis). Next, <code>AFTER_COMMIT</code> publishing risks lost events on crash—moving to a Transactional Outbox fixes that.</p>
+
+  <p><strong>Q48. Can a malicious user change the discount or consultation fee in React DevTools?</strong><br/>
+  <em>Answer:</em> No. React never calculates authoritative invoice totals or approves discounts. <code>InvoiceCreationService</code> computes totals on the backend from <code>feeSnapshot</code>, and <code>InvoiceService.applyDiscount</code> checks the user's JWT role (<code>20%</code> receptionist limit) on the server.</p>
+
+  <p><strong>Q49. What happens if Auth is online when booking starts, then goes down right when the doctor clicks COMPLETED?</strong><br/>
+  <em>Answer:</em> Notice <code>AppointmentService.publishDomainEvent</code> looks up patient/doctor names via <code>AuthDoctorGateway</code> (<code>@CircuitBreaker</code>) during completion so Billing can snapshot them. If Auth is unreachable at that moment, Resilience4j fails fast with <code>503</code> before committing, preserving data consistency—or we could improve it by snapshotting patient/doctor names at booking time.</p>
+
+  <p style="margin-bottom:0;"><strong>Q50. Did an AI tool help write this code, and can you explain and edit it without AI?</strong><br/>
+  <em>Honest answer:</em> Yes, AI assisted with scaffolding and repetitive boilerplate, while I verified every architectural boundary, database constraint, security check, and test suite myself—like <code>slot_lock</code> SQL behavior, Resilience4j aspect ordering, Flyway immutability, and object-level authorization.</p>
+</div>
+
+<div class="remember-box">
+  <div class="remember-title">Remember this</div>
+  <ul style="margin-bottom:0;">
+    <li>Never say "microservices are always better"—admit a monolith fits a tiny clinic, then explain the domain seams and learning goals.</li>
+    <li>Always back security/concurrency claims with exact file mechanisms (<code>uq_active_slot</code>, <code>processed_events</code>, <code>enforceReadAccess</code>, <code>X-Internal-Token</code>).</li>
+    <li>Know your #1 scaling bottleneck (<code>ReminderJob</code> lock, Auth Feign lookups) and #1 reliability upgrade (Transactional Outbox).</li>
+  </ul>
+</div>
+
+<!-- SECTION 20 -->
+<h1 class="sec-title page-break">20. One-Page Cheat Sheet &amp; Glossary</h1>
+
+<div class="two-col">
+  <div class="col-half">
+    <table class="cheat-table">
+      <thead><tr><th>Service / Tool</th><th>Port</th><th>DB / Store</th></tr></thead>
+      <tbody>
+        <tr><td>Frontend (Docker / Vite)</td><td><code>3000</code> / <code>5173</code></td><td>—</td></tr>
+        <tr><td>API Gateway</td><td><code>8080</code></td><td>Routes + JWT + CORS</td></tr>
+        <tr><td>Auth Service</td><td><code>8081</code></td><td><code>auth_db</code></td></tr>
+        <tr><td>Scheduling Service</td><td><code>8082</code></td><td><code>scheduling_db</code></td></tr>
+        <tr><td>Billing Service</td><td><code>8083</code></td><td><code>billing_db</code></td></tr>
+        <tr><td>Notification Service</td><td><code>8084</code></td><td><code>notification_db</code></td></tr>
+        <tr><td>MySQL 8 (Host / Docker)</td><td><code>3307</code> / <code>3306</code></td><td>4 schemas (<code>01-init.sql</code>)</td></tr>
+        <tr><td>RabbitMQ (AMQP / UI)</td><td><code>5672</code> / <code>15672</code></td><td><code>medidesk.events</code></td></tr>
+        <tr><td>Mailpit (SMTP / Web UI)</td><td><code>1025</code> / <code>8025</code></td><td>Local inbox catcher</td></tr>
+      </tbody>
+    </table>
+
+    <h3>RabbitMQ Events (<code>medidesk.events</code>)</h3>
+    <table class="cheat-table">
+      <thead><tr><th>Routing Key</th><th>Producer → Consumer</th></tr></thead>
+      <tbody>
+        <tr><td><code>appointment.booked</code></td><td>Scheduling → Notification</td></tr>
+        <tr><td><code>appointment.cancelled</code></td><td>Scheduling → Notification</td></tr>
+        <tr><td><code>appointment.reminder</code></td><td>Scheduling (<code>ReminderJob</code>) → Notification</td></tr>
+        <tr><td><code>appointment.completed</code></td><td>Scheduling → Billing (<code>processed_events</code> + DLQ)</td></tr>
+        <tr><td><code>invoice.created</code></td><td>Billing → Notification (PDF email)</td></tr>
+        <tr><td><code>invoice.paid</code></td><td>Billing → Notification (PDF receipt)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="col-half">
+    <h3>Core REST Endpoints (Via <code>:8080</code>)</h3>
+    <table class="cheat-table">
+      <thead><tr><th>Method &amp; Path</th><th>Role Scope</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /api/auth/register</code>, <code>/login</code></td><td>Public</td></tr>
+        <tr><td><code>GET /api/users/me</code>, <code>GET /api/doctors</code></td><td>Any authenticated</td></tr>
+        <tr><td><code>POST/PUT /api/admin/doctors</code></td><td>ADMIN</td></tr>
+        <tr><td><code>POST /api/doctors/{id}/availability</code>, <code>/leaves</code></td><td>DOCTOR (own), ADMIN</td></tr>
+        <tr><td><code>GET /api/doctors/{id}/slots?date=</code></td><td>Any authenticated</td></tr>
+        <tr><td><code>POST /api/appointments</code></td><td>PATIENT, RECEP, ADMIN</td></tr>
+        <tr><td><code>PATCH /api/appointments/{id}/status</code></td><td>Policy + Role scoped</td></tr>
+        <tr><td><code>POST /api/appointments/{id}/reschedule</code></td><td>PATIENT (own 2h+), RECEP, ADMIN</td></tr>
+        <tr><td><code>GET /api/invoices</code>, <code>/api/invoices/{id}/pdf</code></td><td>Owner, Doctor (visit), Staff</td></tr>
+        <tr><td><code>PATCH .../discount</code>, <code>POST .../payments</code></td><td>RECEP (&le;20% disc), ADMIN</td></tr>
+        <tr><td><code>POST /api/invoices/{id}/resend-email</code></td><td>RECEP, ADMIN (30s cooldown)</td></tr>
+        <tr><td><code>GET /api/reports/daily</code>, <code>/revenue</code></td><td>Staff (<code>daily</code>), ADMIN (<code>revenue</code>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2>Plain-English Glossary</h2>
+<table>
+  <thead><tr><th style="width:22%;">Term</th><th style="width:78%;">Simple Meaning in MediDesk</th></tr></thead>
+  <tbody>
+    <tr><td><strong>API Gateway</strong></td><td>Single entry point (<code>:8080</code>) routing browser requests, checking JWTs, adding <code>X-Correlation-Id</code>, and blocking <code>/internal/**</code>.</td></tr>
+    <tr><td><strong>JWT (HS256)</strong></td><td>Signed JSON Web Token containing user ID, email, and role; verified without database lookups on every request.</td></tr>
+    <tr><td><strong>RBAC vs IDOR</strong></td><td>RBAC restricts actions by role (<code>ADMIN</code> vs <code>PATIENT</code>); object-level checks stop IDOR (one user accessing another user's ID).</td></tr>
+    <tr><td><strong>Generated Column</strong></td><td>MySQL column (<code>slot_lock</code>) computed from <code>status</code>, <code>doctor_id</code>, and <code>slot_start</code>; becomes <code>NULL</code> on cancel to free the slot.</td></tr>
+    <tr><td><strong>Idempotency</strong></td><td>Processing the same RabbitMQ event more than once produces the exact same single invoice or single email.</td></tr>
+    <tr><td><strong>Dead-Letter Queue</strong></td><td>Safety queue (<code>.dlq</code>) storing failed RabbitMQ messages after retries finish so errors are never silently dropped.</td></tr>
+    <tr><td><strong>AFTER_COMMIT</strong></td><td>Spring transaction hook ensuring RabbitMQ events fire only after MySQL commits successfully.</td></tr>
+    <tr><td><strong>Circuit Breaker</strong></td><td>Resilience4j fuse that stops calling a broken service (Auth/Billing) temporarily and returns a clean <code>503</code> fallback.</td></tr>
+    <tr><td><strong>Optimistic Locking</strong></td><td>JPA <code>@Version</code> counter that prevents two concurrent updates from silently overwriting each other (<code>409 Conflict</code>).</td></tr>
+    <tr><td><strong>Flyway</strong></td><td>Database version manager running immutable SQL migrations (<code>V1__init.sql</code>, <code>V2__...</code>) cleanly at startup.</td></tr>
+    <tr><td><strong>Fee Snapshot</strong></td><td>Copying a doctor's price onto the appointment/invoice at booking time so later price edits do not rewrite past bills.</td></tr>
+    <tr><td><strong>Testcontainers</strong></td><td>Java test library that spins up temporary real MySQL 8 and RabbitMQ Docker containers during JUnit execution.</td></tr>
+  </tbody>
+</table>
+
+<div class="remember-box">
+  <div class="remember-title">Final Interview Confidence Check</div>
+  <ul style="margin-bottom:0;">
+    <li><strong>Ports &amp; DBs:</strong> 8080 Gateway, 8081 Auth, 8082 Scheduling, 8083 Billing, 8084 Notification, 3307 MySQL, 5672 RabbitMQ, 8025 Mailpit.</li>
+    <li><strong>Three golden invariants:</strong> <code>slot_lock</code> (no double booking), <code>processed_events + UNIQUE(appointment_id)</code> (one bill), and <code>BigDecimal</code> (exact money).</li>
+    <li><strong>Honest polish:</strong> Always distinguish implemented features (Docker Compose, PDF emails, 137 tests) from planned ones (Outbox, AWS, CSV export).</li>
+  </ul>
+</div>
+
+</body>
+</html>

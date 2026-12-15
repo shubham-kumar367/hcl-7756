@@ -1,0 +1,13 @@
+spring:
+  flyway:
+    enabled: false
+
+jwt:
+  secret: medidesk-test-jwt-secret-key-at-least-32-characters
+  expiration-ms: 3600000
+
+medidesk:
+  internal:
+    token: test-internal-token
+  seed:
+    enabled: false

@@ -1,0 +1,94 @@
+{
+  "info": {
+    "name": "MediDesk - Billing Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Idempotent invoice listing, invoice inspection, discount application, payment recording, and revenue analytics reports."
+  },
+  "item": [
+    {
+      "name": "List Invoices (Role-Scoped)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (Array.isArray(json.content) && json.content.length > 0) {",
+              "  pm.environment.set('invoiceId', String(json.content[0].id));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/invoices"
+      }
+    },
+    {
+      "name": "Get Invoice Details",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}"
+      }
+    },
+    {
+      "name": "Download Invoice PDF",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/pdf"
+      }
+    },
+    {
+      "name": "Resend Invoice Email (Admin / Receptionist)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/resend-email"
+      }
+    },
+    {
+      "name": "Apply Discount (Admin / Receptionist)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"discountAmount\": 50.00\n}"
+        },
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/discount"
+      }
+    },
+    {
+      "name": "Record Payment (Admin / Receptionist)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 475.00,\n  \"method\": \"UPI\",\n  \"transactionRef\": \"UPI-TEST-990011\"\n}"
+        },
+        "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/payments"
+      }
+    },
+    {
+      "name": "Revenue Report (Admin)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/reports/revenue?from=2026-12-01&to=2026-12-31"
+      }
+    }
+  ]
+}
