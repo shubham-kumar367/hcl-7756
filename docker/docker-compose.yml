@@ -39,7 +39,7 @@ services:
     container_name: medidesk-mailpit
     restart: unless-stopped
     ports:
-      - "${MAIL_PORT:-1025}:1025"
+      - "1025:1025"
       - "8025:8025"
 
   auth-service:
@@ -181,10 +181,12 @@ services:
       BILLING_SERVICE_URL: http://billing-service:8083
       MAIL_ENABLED: ${MAIL_ENABLED:-true}
       MAIL_HOST: ${MAIL_HOST:-mailpit}
-      MAIL_PORT: 1025
+      MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@medidesk.local}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
       INVOICE_CREATED_EMAIL_ENABLED: ${INVOICE_CREATED_EMAIL_ENABLED:-true}
       INVOICE_PAID_EMAIL_ENABLED: ${INVOICE_PAID_EMAIL_ENABLED:-true}
     ports:
