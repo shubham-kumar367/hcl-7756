@@ -6,6 +6,7 @@ import {
   Receipt,
   Stethoscope,
   UserCog,
+  Users,
 } from 'lucide-react';
 import { Offcanvas } from 'react-bootstrap';
 import { NavLink } from 'react-router-dom';
@@ -44,6 +45,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 to: '/admin/doctors',
                 label: 'Manage Doctors',
                 icon: <UserCog size={18} aria-hidden="true" />,
+              },
+              {
+                to: '/admin/receptionists',
+                label: 'Manage Receptionists',
+                icon: <Users size={18} aria-hidden="true" />,
               },
             ]
           : []),
