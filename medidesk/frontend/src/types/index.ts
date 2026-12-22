@@ -203,3 +203,12 @@ export interface RevenueReport {
   revenueByMethod: Record<PaymentMethod, number>;
   dailyRevenue: DailyRevenuePoint[];
 }
+
+export interface Receptionist {
+  id: number;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  active: boolean;
+  createdAt: string;
+}
