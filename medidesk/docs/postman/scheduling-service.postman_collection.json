@@ -170,6 +170,14 @@
         "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
         "url": "{{baseUrl}}/api/reports/daily?date={{slotDate}}"
       }
+    },
+    {
+      "name": "Export Daily Clinic Report CSV (Admin / Receptionist)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/reports/daily/csv?date={{slotDate}}"
+      }
     }
   ]
 }

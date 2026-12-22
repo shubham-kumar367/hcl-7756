@@ -85,6 +85,31 @@ class BillingReportServiceTest {
         );
     }
 
+    @Test
+    void exportRevenueReportCsv_formatsTotalsAndDailyRows() {
+        LocalDate from = LocalDate.of(2026, 12, 10);
+        LocalDate to = LocalDate.of(2026, 12, 11);
+
+        Invoice paidInv = new Invoice();
+        paidInv.setStatus(InvoiceStatus.PAID);
+        paidInv.setTotalAmount(new BigDecimal("525.00"));
+        paidInv.setDiscountAmount(new BigDecimal("0.00"));
+
+        Payment p1 = payment(new BigDecimal("525.00"), PaymentMethod.UPI, LocalDateTime.of(2026, 12, 11, 11, 0));
+        when(invoiceRepository.findAllIssuedInRange(any(), any())).thenReturn(List.of(paidInv));
+        when(paymentRepository.findAllPaidInRange(any(), any())).thenReturn(List.of(p1));
+
+        BillingReportService.RevenueReportCsv csv = reportService.exportRevenueReportCsv(from, to);
+        String text = new String(csv.content(), java.nio.charset.StandardCharsets.UTF_8);
+
+        assertEquals(from, csv.from());
+        assertEquals(to, csv.to());
+        assertTrue(text.contains("From,To,Total Invoices,Paid Invoices,Pending Invoices,Total Billed (INR)"));
+        assertTrue(text.contains("2026-12-10,2026-12-11,1,1,0,525.00,525.00,0.00,0.00,0.00,0.00,525.00"));
+        assertTrue(text.contains("Date,Collected Revenue (INR),Payment Count"));
+        assertTrue(text.contains("2026-12-11,525.00,1"));
+    }
+
     private Payment payment(BigDecimal amount, PaymentMethod method, LocalDateTime paidAt) {
         Payment p = new Payment();
         p.setAmount(amount);

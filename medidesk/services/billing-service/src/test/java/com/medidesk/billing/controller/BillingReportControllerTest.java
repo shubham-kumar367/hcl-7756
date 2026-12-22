@@ -14,15 +14,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(BillingReportController.class)
 @Import(SecurityConfig.class)
@@ -69,5 +70,37 @@ class BillingReportControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.collectedRevenue").value(1050.00))
                 .andExpect(jsonPath("$.totalInvoices").value(3));
+    }
+
+    @Test
+    void exportRevenueReportCsv_asAdmin_returnsCsvAttachment() throws Exception {
+        String token = jwtUtil.generateToken(1L, "admin@medidesk.test", "ADMIN");
+        LocalDate from = LocalDate.of(2026, 12, 5);
+        LocalDate to = LocalDate.of(2026, 12, 11);
+        when(reportService.exportRevenueReportCsv(any(), any())).thenReturn(
+                new BillingReportService.RevenueReportCsv(
+                        from, to,
+                        "From,To,Total Invoices\n2026-12-05,2026-12-11,3\n".getBytes(StandardCharsets.UTF_8)
+                )
+        );
+
+        mockMvc.perform(get("/api/reports/revenue/csv")
+                        .param("from", "2026-12-05")
+                        .param("to", "2026-12-11")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, containsString("text/csv")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        containsString("revenue-report-2026-12-05-to-2026-12-11.csv")))
+                .andExpect(content().string(containsString("2026-12-05,2026-12-11,3")));
+    }
+
+    @Test
+    void exportRevenueReportCsv_asReceptionist_returns403() throws Exception {
+        String token = jwtUtil.generateToken(2L, "reception@medidesk.test", "RECEPTIONIST");
+
+        mockMvc.perform(get("/api/reports/revenue/csv")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 }

@@ -1,5 +1,6 @@
 import { axiosClient } from './axiosClient';
 import { DailyReport, RevenueReport } from '../types';
+import { parseContentDispositionFilename } from '../utils/fileDownload';
 
 export const reportApi = {
   getDailyReport: async (date?: string): Promise<DailyReport> => {
@@ -17,5 +18,37 @@ export const reportApi = {
       },
     });
     return data;
+  },
+
+  exportDailyCsv: async (date?: string): Promise<{ blob: Blob; filename: string }> => {
+    const response = await axiosClient.get<Blob>('/api/reports/daily/csv', {
+      params: { date: date || undefined },
+      responseType: 'blob',
+    });
+    const fallback = `daily-appointments-report-${date || 'today'}.csv`;
+    const disposition = response.headers?.['content-disposition'] as string | undefined;
+    return {
+      blob: response.data,
+      filename: parseContentDispositionFilename(disposition, fallback),
+    };
+  },
+
+  exportRevenueCsv: async (
+    from?: string,
+    to?: string
+  ): Promise<{ blob: Blob; filename: string }> => {
+    const response = await axiosClient.get<Blob>('/api/reports/revenue/csv', {
+      params: {
+        from: from || undefined,
+        to: to || undefined,
+      },
+      responseType: 'blob',
+    });
+    const fallback = `revenue-report-${from || 'start'}-to-${to || 'end'}.csv`;
+    const disposition = response.headers?.['content-disposition'] as string | undefined;
+    return {
+      blob: response.data,
+      filename: parseContentDispositionFilename(disposition, fallback),
+    };
   },
 };
