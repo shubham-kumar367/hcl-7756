@@ -89,6 +89,14 @@
         "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
         "url": "{{baseUrl}}/api/reports/revenue?from=2026-12-01&to=2026-12-31"
       }
+    },
+    {
+      "name": "Export Revenue Report CSV (Admin)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/reports/revenue/csv?from=2026-12-01&to=2026-12-31"
+      }
     }
   ]
 }

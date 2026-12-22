@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -72,5 +73,37 @@ public class ReportService {
         }
 
         return new DailyReportResponse(targetDate, total, countsByStatus, noShowCount, noShowRate, trend);
+    }
+
+    @Transactional(readOnly = true)
+    public DailyReportCsv exportDailyReportCsv(LocalDate date) {
+        DailyReportResponse report = getDailyReport(date);
+        StringBuilder csv = new StringBuilder();
+        csv.append("Date,Total Appointments,BOOKED,CONFIRMED,CHECKED_IN,COMPLETED,CANCELLED,NO_SHOW,No-Show Rate (%)\n");
+        csv.append(report.date()).append(',')
+                .append(report.totalAppointments()).append(',')
+                .append(report.countsByStatus().getOrDefault(AppointmentStatus.BOOKED, 0L)).append(',')
+                .append(report.countsByStatus().getOrDefault(AppointmentStatus.CONFIRMED, 0L)).append(',')
+                .append(report.countsByStatus().getOrDefault(AppointmentStatus.CHECKED_IN, 0L)).append(',')
+                .append(report.countsByStatus().getOrDefault(AppointmentStatus.COMPLETED, 0L)).append(',')
+                .append(report.countsByStatus().getOrDefault(AppointmentStatus.CANCELLED, 0L)).append(',')
+                .append(report.countsByStatus().getOrDefault(AppointmentStatus.NO_SHOW, 0L)).append(',')
+                .append(report.noShowRate().setScale(2, RoundingMode.HALF_UP).toPlainString())
+                .append('\n');
+
+        csv.append('\n');
+        csv.append("Trend Date,Total,Completed,Cancelled,No-Show\n");
+        for (DailyReportResponse.DailyTrendPoint point : report.last7Days()) {
+            csv.append(point.date()).append(',')
+                    .append(point.total()).append(',')
+                    .append(point.completed()).append(',')
+                    .append(point.cancelled()).append(',')
+                    .append(point.noShow())
+                    .append('\n');
+        }
+        return new DailyReportCsv(report.date(), csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    public record DailyReportCsv(LocalDate date, byte[] content) {
     }
 }

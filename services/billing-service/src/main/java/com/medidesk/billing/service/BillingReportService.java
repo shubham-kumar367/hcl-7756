@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -111,5 +112,43 @@ public class BillingReportService {
                 byMethod,
                 daily
         );
+    }
+
+    @Transactional(readOnly = true)
+    public RevenueReportCsv exportRevenueReportCsv(LocalDate from, LocalDate to) {
+        RevenueReportResponse report = getRevenueReport(from, to);
+        StringBuilder csv = new StringBuilder();
+        csv.append("From,To,Total Invoices,Paid Invoices,Pending Invoices,Total Billed (INR),")
+                .append("Collected Revenue (INR),Pending Amount (INR),Total Discounts (INR),CASH (INR),CARD (INR),UPI (INR)\n");
+        csv.append(report.from()).append(',')
+                .append(report.to()).append(',')
+                .append(report.totalInvoices()).append(',')
+                .append(report.paidInvoices()).append(',')
+                .append(report.pendingInvoices()).append(',')
+                .append(formatMoney(report.totalBilledAmount())).append(',')
+                .append(formatMoney(report.collectedRevenue())).append(',')
+                .append(formatMoney(report.pendingAmount())).append(',')
+                .append(formatMoney(report.totalDiscounts())).append(',')
+                .append(formatMoney(report.revenueByMethod().getOrDefault(PaymentMethod.CASH, BigDecimal.ZERO))).append(',')
+                .append(formatMoney(report.revenueByMethod().getOrDefault(PaymentMethod.CARD, BigDecimal.ZERO))).append(',')
+                .append(formatMoney(report.revenueByMethod().getOrDefault(PaymentMethod.UPI, BigDecimal.ZERO)))
+                .append('\n');
+
+        csv.append('\n');
+        csv.append("Date,Collected Revenue (INR),Payment Count\n");
+        for (RevenueReportResponse.DailyRevenuePoint point : report.dailyRevenue()) {
+            csv.append(point.date()).append(',')
+                    .append(formatMoney(point.revenue())).append(',')
+                    .append(point.paymentCount())
+                    .append('\n');
+        }
+        return new RevenueReportCsv(report.from(), report.to(), csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String formatMoney(BigDecimal value) {
+        return (value != null ? value : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    public record RevenueReportCsv(LocalDate from, LocalDate to, byte[] content) {
     }
 }

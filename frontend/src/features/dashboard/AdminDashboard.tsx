@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, Clock, IndianRupee, UserX } from 'lucide-react';
-import { Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { CalendarCheck, Clock, Download, IndianRupee, UserX } from 'lucide-react';
+import { Button, Card, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -20,16 +20,21 @@ import { reportApi } from '../../api/reportApi';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import { useChartTheme } from '../../theme/useChartTheme';
 import { AppointmentStatus, UserProfile } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { addDaysIsoDate, todayIsoDate } from '../../utils/dateUtils';
+import { extractDownloadErrorMessage, triggerBrowserDownload } from '../../utils/fileDownload';
 
 export function AdminDashboard({ user }: { user: UserProfile }) {
   const today = todayIsoDate();
   const [reportDate, setReportDate] = useState(today);
   const [fromDate, setFromDate] = useState(addDaysIsoDate(-6));
   const [toDate, setToDate] = useState(today);
+  const [exportingCsv, setExportingCsv] = useState<'daily' | 'revenue' | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const { showToast } = useToast();
   const chartTheme = useChartTheme();
 
   const isAdmin = user.role === 'ADMIN';
@@ -47,6 +52,26 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
 
   const daily = dailyQuery.data;
   const rev = revenueQuery.data;
+
+  const handleExportCsv = async (type: 'daily' | 'revenue') => {
+    setExportError(null);
+    setExportingCsv(type);
+    try {
+      const result =
+        type === 'daily'
+          ? await reportApi.exportDailyCsv(reportDate)
+          : await reportApi.exportRevenueCsv(fromDate, toDate);
+      triggerBrowserDownload(result.blob, result.filename);
+      showToast(
+        type === 'daily' ? 'Daily report CSV downloaded.' : 'Revenue report CSV downloaded.',
+        'success'
+      );
+    } catch (err) {
+      setExportError(await extractDownloadErrorMessage(err, 'Failed to export report CSV'));
+    } finally {
+      setExportingCsv(null);
+    }
+  };
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -88,8 +113,44 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
               </>
             )}
           </Row>
+          <div className="mt-3 pt-3 border-top d-flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline-primary"
+              size="sm"
+              disabled={exportingCsv !== null}
+              onClick={() => handleExportCsv('daily')}
+              className="d-inline-flex align-items-center gap-1"
+            >
+              {exportingCsv === 'daily' ? (
+                <Spinner animation="border" size="sm" aria-hidden="true" />
+              ) : (
+                <Download size={14} aria-hidden="true" />
+              )}
+              <span>{exportingCsv === 'daily' ? 'Exporting...' : 'Export Daily CSV'}</span>
+            </Button>
+            {isAdmin && (
+              <Button
+                type="button"
+                variant="outline-secondary"
+                size="sm"
+                disabled={exportingCsv !== null}
+                onClick={() => handleExportCsv('revenue')}
+                className="d-inline-flex align-items-center gap-1"
+              >
+                {exportingCsv === 'revenue' ? (
+                  <Spinner animation="border" size="sm" aria-hidden="true" />
+                ) : (
+                  <Download size={14} aria-hidden="true" />
+                )}
+                <span>{exportingCsv === 'revenue' ? 'Exporting...' : 'Export Revenue CSV'}</span>
+              </Button>
+            )}
+          </div>
         </Card.Body>
       </Card>
+
+      <ErrorAlert message={exportError} />
 
       {dailyQuery.error && (
         <ErrorAlert

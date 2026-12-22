@@ -20,11 +20,11 @@ spring:
             - id: scheduling-service
               uri: ${SCHEDULING_SERVICE_URL:http://localhost:8082}
               predicates:
-                - Path=/api/doctors/*/availability,/api/doctors/*/leaves,/api/doctors/*/slots,/api/appointments/**,/api/reports/daily
+                - Path=/api/doctors/*/availability,/api/doctors/*/leaves,/api/doctors/*/slots,/api/appointments/**,/api/reports/daily/**
             - id: billing-service
               uri: ${BILLING_SERVICE_URL:http://localhost:8083}
               predicates:
-                - Path=/api/invoices/**,/api/reports/revenue
+                - Path=/api/invoices/**,/api/reports/revenue/**
             - id: notification-service
               uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
               predicates:

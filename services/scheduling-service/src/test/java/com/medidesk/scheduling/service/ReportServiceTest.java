@@ -74,6 +74,24 @@ class ReportServiceTest {
         assertEquals(new BigDecimal("0.00"), report.noShowRate());
     }
 
+    @Test
+    void exportDailyReportCsv_containsHeadersSummaryAnd7DayTrend() {
+        LocalDate target = LocalDate.of(2026, 12, 11);
+        List<Appointment> items = List.of(
+                appt(target, AppointmentStatus.COMPLETED),
+                appt(target, AppointmentStatus.NO_SHOW)
+        );
+        when(appointmentRepository.findAllInDateRange(any(), any())).thenReturn(items);
+
+        ReportService.DailyReportCsv csv = reportService.exportDailyReportCsv(target);
+        String text = new String(csv.content(), java.nio.charset.StandardCharsets.UTF_8);
+
+        assertEquals(target, csv.date());
+        assertTrue(text.contains("Date,Total Appointments,BOOKED,CONFIRMED,CHECKED_IN,COMPLETED,CANCELLED,NO_SHOW,No-Show Rate (%)"));
+        assertTrue(text.contains("2026-12-11,2,0,0,0,1,0,1,50.00"));
+        assertTrue(text.contains("Trend Date,Total,Completed,Cancelled,No-Show"));
+    }
+
     private Appointment appt(LocalDate date, AppointmentStatus status) {
         Appointment a = new Appointment();
         a.setSlotStart(date.atTime(10, 0));
