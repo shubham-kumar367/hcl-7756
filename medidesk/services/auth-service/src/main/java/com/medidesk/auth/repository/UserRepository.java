@@ -24,4 +24,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
                    OR LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')))
             """)
     Page<User> searchByRole(@Param("role") Role role, @Param("query") String query, Pageable pageable);
+
+    @Query("""
+            SELECT u FROM User u
+            WHERE (:role IS NULL OR u.role = :role)
+              AND (:active IS NULL OR u.active = :active)
+              AND (:query IS NULL OR :query = ''
+                   OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :query, '%'))
+                   OR LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')))
+            """)
+    Page<User> searchUsers(@Param("role") Role role,
+                           @Param("active") Boolean active,
+                           @Param("query") String query,
+                           Pageable pageable);
 }

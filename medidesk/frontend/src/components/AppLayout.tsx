@@ -4,6 +4,7 @@ import {
   CalendarClock,
   LayoutDashboard,
   Receipt,
+  ShieldCheck,
   Stethoscope,
   UserCog,
   Users,
@@ -50,6 +51,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 to: '/admin/receptionists',
                 label: 'Manage Receptionists',
                 icon: <Users size={18} aria-hidden="true" />,
+              },
+              {
+                to: '/admin/users',
+                label: 'Manage Users',
+                icon: <ShieldCheck size={18} aria-hidden="true" />,
               },
             ]
           : []),
