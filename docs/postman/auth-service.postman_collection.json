@@ -161,6 +161,29 @@
         },
         "url": "{{baseUrl}}/api/admin/doctors/{{doctorId}}"
       }
+    },
+    {
+      "name": "List All Users / Patients (Admin)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/admin/users?role=PATIENT"
+      }
+    },
+    {
+      "name": "Update User Active Status (Admin)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        },
+        "url": "{{baseUrl}}/api/admin/users/{{userId}}/status"
+      }
     }
   ]
 }

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
 import { DoctorManagement } from '../features/admin/DoctorManagement';
 import { ReceptionistManagement } from '../features/admin/ReceptionistManagement';
+import { UserManagement } from '../features/admin/UserManagement';
 import { AppointmentDetail } from '../features/appointments/AppointmentDetail';
 import { AppointmentList } from '../features/appointments/AppointmentList';
 import { InvoiceList } from '../features/billing/InvoiceList';
@@ -43,6 +44,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route path="/admin/doctors" element={<DoctorManagement />} />
         <Route path="/admin/receptionists" element={<ReceptionistManagement />} />
+        <Route path="/admin/users" element={<UserManagement />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
