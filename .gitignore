@@ -16,6 +16,14 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+!.env.aws.example
+
+# Terraform state & secret variables
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
 
 # Logs
 *.log
