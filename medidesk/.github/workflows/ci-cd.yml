@@ -1,0 +1,71 @@
+name: MediDesk CI & AWS Deploy
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Backend & Frontend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run Spring Boot unit & controller tests
+        run: chmod +x mvnw && ./mvnw -B test "-Dtest=!*IntegrationTest,!*ConcurrencyTest" "-Dsurefire.failIfNoSpecifiedTests=false"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Run Frontend tests and production build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  deploy-aws:
+    name: Deploy to AWS EC2 (Docker Compose)
+    needs: test
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && vars.ENABLE_AWS_CD == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy updated stack over SSH
+        env:
+          EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
+          EC2_USER: ${{ secrets.AWS_EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.AWS_EC2_SSH_KEY }}
+          APP_DIR: ${{ vars.AWS_EC2_APP_DIR || '~/medidesk' }}
+        run: |
+          if [ -z "$EC2_HOST" ] || [ -z "$EC2_USER" ] || [ -z "$EC2_SSH_KEY" ]; then
+            echo "Set AWS_EC2_HOST, AWS_EC2_USER, and AWS_EC2_SSH_KEY repository secrets first."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key "${EC2_USER}@${EC2_HOST}" bash -s <<EOF
+            set -euo pipefail
+            cd ${APP_DIR}
+            git pull --ff-only
+            DOCKER_BUILDKIT=1 docker compose -f deploy/aws/docker-compose.aws.yml --env-file deploy/aws/.env.aws up --build -d
+            docker compose -f deploy/aws/docker-compose.aws.yml ps
+          EOF

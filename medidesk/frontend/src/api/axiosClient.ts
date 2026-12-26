@@ -3,7 +3,8 @@ import { ApiError } from '../types';
 
 export const TOKEN_STORAGE_KEY = 'medidesk_token';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const envApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseURL = envApiBaseUrl !== undefined ? envApiBaseUrl : 'http://localhost:8080';
 
 export const axiosClient = axios.create({
   baseURL,

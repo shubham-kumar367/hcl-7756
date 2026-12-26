@@ -137,6 +137,8 @@ Import the environment and collections from `docs/postman/`:
    - **RabbitMQ Management UI**: `http://localhost:15672` (`guest` / `guest`)
    - **Mailpit Email Inbox UI**: `http://localhost:8025` (SMTP `localhost:1025`)
 
+> **Deploying to AWS?** Follow the production EC2 + Docker Compose + Terraform guide in [docs/aws-deployment.md](docs/aws-deployment.md) using the manifests in `deploy/aws/`.
+
 ### Local Development Mode (Infra in Docker, Apps via Maven / Vite)
 ```powershell
 docker compose -f docker/docker-compose.yml up -d mysql rabbitmq mailpit
