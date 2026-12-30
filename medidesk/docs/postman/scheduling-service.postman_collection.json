@@ -178,6 +178,99 @@
         "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
         "url": "{{baseUrl}}/api/reports/daily/csv?date={{slotDate}}"
       }
+    },
+    {
+      "name": "Submit Appointment Feedback (Patient)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Clear diagnosis and helpful guidance.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/feedback"
+      }
+    },
+    {
+      "name": "Get Appointment Feedback",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/feedback"
+      }
+    },
+    {
+      "name": "Update Appointment Feedback (Patient)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Updated after follow-up.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/feedback"
+      }
+    },
+    {
+      "name": "Delete Appointment Feedback (Patient / Admin)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/feedback"
+      }
+    },
+    {
+      "name": "Get Doctor Rating Summary",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}/rating"
+      }
+    },
+    {
+      "name": "Get Bulk Doctor Ratings",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors/ratings?doctorIds=1,2"
+      }
+    },
+    {
+      "name": "Get Doctor Public Feedback",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/doctors/{{doctorId}}/feedback?page=0&size=5"
+      }
+    },
+    {
+      "name": "Admin List Feedback Moderation",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/admin/feedback?page=0&size=10"
+      }
+    },
+    {
+      "name": "Admin Hide / Unhide Feedback",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"HIDDEN\"\n}"
+        },
+        "url": "{{baseUrl}}/api/feedback/{{feedbackId}}/visibility"
+      }
     }
   ]
 }

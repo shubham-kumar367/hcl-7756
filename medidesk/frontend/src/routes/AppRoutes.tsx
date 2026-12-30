@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
 import { DoctorManagement } from '../features/admin/DoctorManagement';
+import { FeedbackModeration } from '../features/admin/FeedbackModeration';
 import { ReceptionistManagement } from '../features/admin/ReceptionistManagement';
 import { UserManagement } from '../features/admin/UserManagement';
 import { AppointmentDetail } from '../features/appointments/AppointmentDetail';
@@ -45,6 +46,7 @@ export function AppRoutes() {
         <Route path="/admin/doctors" element={<DoctorManagement />} />
         <Route path="/admin/receptionists" element={<ReceptionistManagement />} />
         <Route path="/admin/users" element={<UserManagement />} />
+        <Route path="/admin/feedback" element={<FeedbackModeration />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

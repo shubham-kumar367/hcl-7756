@@ -110,6 +110,11 @@ describe('AdminDashboard CSV Export', () => {
           },
         } as never;
       }
+      if (url === '/api/admin/feedback/summary') {
+        return {
+          data: { averageRating: 4.5, totalCount: 4 },
+        } as never;
+      }
       if (url === '/api/reports/daily/csv') {
         return {
           data: new Blob(['Date,Total Appointments\n2026-12-23,4\n'], { type: 'text/csv' }),

@@ -2,6 +2,7 @@ import { CalendarCheck, CheckCircle2, Clock } from 'lucide-react';
 import { Card, Col, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../../api/axiosClient';
+import { DoctorRatingSummaryPanel } from '../../components/DoctorRatingSummaryPanel';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
@@ -149,6 +150,13 @@ export function DoctorDashboard({ user }: { user: UserProfile }) {
           )}
         </Card.Body>
       </Card>
+
+      {user.doctorProfile && (
+        <DoctorRatingSummaryPanel
+          doctorId={user.doctorProfile.doctorId}
+          title="My Ratings & Patient Feedback"
+        />
+      )}
     </div>
   );
 }

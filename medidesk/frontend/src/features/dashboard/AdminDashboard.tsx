@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, Clock, Download, IndianRupee, UserX } from 'lucide-react';
+import { CalendarCheck, Clock, Download, IndianRupee, Star, UserX } from 'lucide-react';
 import { Button, Card, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import {
@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { extractApiErrorMessage } from '../../api/axiosClient';
+import { feedbackApi } from '../../api/feedbackApi';
 import { reportApi } from '../../api/reportApi';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
@@ -50,8 +51,15 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
     enabled: isAdmin,
   });
 
+  const feedbackSummaryQuery = useQuery({
+    queryKey: ['admin-feedback-summary'],
+    queryFn: () => feedbackApi.getAdminSummary(),
+    enabled: isAdmin,
+  });
+
   const daily = dailyQuery.data;
   const rev = revenueQuery.data;
+  const fbSummary = feedbackSummaryQuery.data;
 
   const handleExportCsv = async (type: 'daily' | 'revenue') => {
     setExportError(null);
@@ -231,6 +239,28 @@ export function AdminDashboard({ user }: { user: UserProfile }) {
                     </div>
                     <div className="small text-muted mt-1">
                       Pending invoices: {rev?.pendingInvoices ?? 0}
+                    </div>
+                  </div>
+                </Card.Body>
+              </Card>
+            </Col>
+            <Col sm={6} lg={3}>
+              <Card className="md-kpi-card h-100">
+                <Card.Body className="p-4 d-flex align-items-start gap-3">
+                  <span className="md-kpi-icon" aria-hidden="true">
+                    <Star size={20} />
+                  </span>
+                  <div>
+                    <div className="text-muted small">Average Clinic Rating</div>
+                    <div className="fs-3 fw-bold mt-1 lh-sm">
+                      {fbSummary && fbSummary.totalCount > 0 && fbSummary.averageRating !== null
+                        ? `${fbSummary.averageRating.toFixed(1)} / 5`
+                        : 'No ratings yet'}
+                    </div>
+                    <div className="small text-muted mt-1">
+                      <Link to="/admin/feedback" className="text-decoration-none">
+                        {fbSummary?.totalCount ?? 0} total reviews → Moderate
+                      </Link>
                     </div>
                   </div>
                 </Card.Body>
