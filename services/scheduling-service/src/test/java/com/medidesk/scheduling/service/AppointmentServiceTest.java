@@ -9,14 +9,17 @@ import com.medidesk.scheduling.dto.request.ChangeStatusRequest;
 import com.medidesk.scheduling.dto.request.RescheduleAppointmentRequest;
 import com.medidesk.scheduling.dto.response.AppointmentResponse;
 import com.medidesk.scheduling.entity.Appointment;
+import com.medidesk.scheduling.entity.AppointmentStatusHistory;
 import com.medidesk.scheduling.entity.DoctorAvailability;
 import com.medidesk.scheduling.enums.AppointmentStatus;
 import com.medidesk.scheduling.exception.BusinessValidationException;
 import com.medidesk.scheduling.exception.SlotAlreadyBookedException;
 import com.medidesk.scheduling.repository.AppointmentRepository;
 import com.medidesk.scheduling.repository.AvailabilityRepository;
+import com.medidesk.scheduling.repository.FeedbackRepository;
 import com.medidesk.scheduling.repository.LeaveRepository;
 import com.medidesk.scheduling.repository.StatusHistoryRepository;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.medidesk.scheduling.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +52,8 @@ class AppointmentServiceTest {
     @Mock
     private LeaveRepository leaveRepository;
     @Mock
+    private FeedbackRepository feedbackRepository;
+    @Mock
     private AuthDoctorGateway authDoctorGateway;
     @Mock
     private ApplicationEventPublisher eventPublisher;
@@ -77,10 +82,12 @@ class AppointmentServiceTest {
                 statusHistoryRepository,
                 availabilityRepository,
                 leaveRepository,
+                feedbackRepository,
                 new AppointmentStatusPolicy(),
                 authDoctorGateway,
                 eventPublisher,
                 fixedClock,
+                30,
                 30
         );
     }
@@ -275,6 +282,35 @@ class AppointmentServiceTest {
                         && "APT-261210-TEST01".equals(de.payload().appointmentNo())
                         && appt.getSlotStart().equals(de.payload().slotStart())
         ));
+    }
+
+    @Test
+    void getAppointment_computesFeedbackEligibilityFlagsForOwnerPatient() {
+        Appointment appt = sampleAppointment(AppointmentStatus.COMPLETED, LocalDateTime.of(2026, 12, 8, 10, 0));
+        AppointmentStatusHistory hist = new AppointmentStatusHistory();
+        hist.setAppointment(appt);
+        hist.setNewStatus("COMPLETED");
+        ReflectionTestUtils.setField(hist, "changedAt", LocalDateTime.of(2026, 12, 8, 10, 30));
+
+        when(appointmentRepository.findById(1L)).thenReturn(Optional.of(appt));
+        when(authDoctorGateway.getPatientByUserId(100L)).thenReturn(activePatient);
+        when(feedbackRepository.existsByAppointmentId(1L)).thenReturn(false);
+        when(statusHistoryRepository.findFirstByAppointmentIdAndNewStatusOrderByChangedAtDescIdDesc(1L, "COMPLETED"))
+                .thenReturn(Optional.of(hist));
+
+        AppointmentResponse eligible = appointmentService.getAppointment(1L, patientActor);
+        assertFalse(eligible.feedbackSubmitted());
+        assertTrue(eligible.canGiveFeedback());
+
+        when(feedbackRepository.existsByAppointmentId(1L)).thenReturn(true);
+        AppointmentResponse submitted = appointmentService.getAppointment(1L, patientActor);
+        assertTrue(submitted.feedbackSubmitted());
+        assertFalse(submitted.canGiveFeedback());
+
+        when(feedbackRepository.existsByAppointmentId(1L)).thenReturn(false);
+        ReflectionTestUtils.setField(hist, "changedAt", LocalDateTime.of(2026, 11, 1, 10, 30));
+        AppointmentResponse expired = appointmentService.getAppointment(1L, patientActor);
+        assertFalse(expired.canGiveFeedback());
     }
 
     private Appointment sampleAppointment(AppointmentStatus status, LocalDateTime slotStart) {

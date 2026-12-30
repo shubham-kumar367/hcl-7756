@@ -9,6 +9,10 @@ spring:
       server:
         webflux:
           routes:
+            - id: scheduling-service-feedback
+              uri: ${SCHEDULING_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/doctors/ratings,/api/doctors/*/rating,/api/doctors/*/feedback,/api/feedback/**,/api/admin/feedback/**
             - id: auth-service-auth-users-admin
               uri: ${AUTH_SERVICE_URL:http://localhost:8081}
               predicates:

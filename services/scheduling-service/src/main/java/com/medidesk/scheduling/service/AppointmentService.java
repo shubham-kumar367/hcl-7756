@@ -14,6 +14,7 @@ import com.medidesk.scheduling.dto.response.StatusHistoryResponse;
 import com.medidesk.scheduling.entity.Appointment;
 import com.medidesk.scheduling.entity.AppointmentStatusHistory;
 import com.medidesk.scheduling.entity.DoctorAvailability;
+import com.medidesk.scheduling.entity.Feedback;
 import com.medidesk.scheduling.enums.AppointmentStatus;
 import com.medidesk.scheduling.exception.BusinessValidationException;
 import com.medidesk.scheduling.exception.ResourceNotFoundException;
@@ -21,10 +22,12 @@ import com.medidesk.scheduling.exception.SlotAlreadyBookedException;
 import com.medidesk.scheduling.messaging.AppointmentDomainEvent;
 import com.medidesk.scheduling.repository.AppointmentRepository;
 import com.medidesk.scheduling.repository.AvailabilityRepository;
+import com.medidesk.scheduling.repository.FeedbackRepository;
 import com.medidesk.scheduling.repository.LeaveRepository;
 import com.medidesk.scheduling.repository.StatusHistoryRepository;
 import com.medidesk.scheduling.security.AuthenticatedUser;
 import com.medidesk.scheduling.util.AppointmentNumberGenerator;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -36,7 +39,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.*;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class AppointmentService {
@@ -45,11 +51,13 @@ public class AppointmentService {
     private final StatusHistoryRepository statusHistoryRepository;
     private final AvailabilityRepository availabilityRepository;
     private final LeaveRepository leaveRepository;
+    private final FeedbackRepository feedbackRepository;
     private final AppointmentStatusPolicy statusPolicy;
     private final AuthDoctorGateway authDoctorGateway;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final int bookingWindowDays;
+    private final int feedbackSubmitWindowDays;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               StatusHistoryRepository statusHistoryRepository,
@@ -59,16 +67,34 @@ public class AppointmentService {
                               AuthDoctorGateway authDoctorGateway,
                               ApplicationEventPublisher eventPublisher,
                               Clock clock,
-                              @Value("${medidesk.scheduling.booking-window-days:30}") int bookingWindowDays) {
+                              int bookingWindowDays) {
+        this(appointmentRepository, statusHistoryRepository, availabilityRepository, leaveRepository,
+                null, statusPolicy, authDoctorGateway, eventPublisher, clock, bookingWindowDays, 30);
+    }
+
+    @Autowired
+    public AppointmentService(AppointmentRepository appointmentRepository,
+                              StatusHistoryRepository statusHistoryRepository,
+                              AvailabilityRepository availabilityRepository,
+                              LeaveRepository leaveRepository,
+                              FeedbackRepository feedbackRepository,
+                              AppointmentStatusPolicy statusPolicy,
+                              AuthDoctorGateway authDoctorGateway,
+                              ApplicationEventPublisher eventPublisher,
+                              Clock clock,
+                              @Value("${medidesk.scheduling.booking-window-days:30}") int bookingWindowDays,
+                              @Value("${medidesk.feedback.submit-window-days:30}") int feedbackSubmitWindowDays) {
         this.appointmentRepository = appointmentRepository;
         this.statusHistoryRepository = statusHistoryRepository;
         this.availabilityRepository = availabilityRepository;
         this.leaveRepository = leaveRepository;
+        this.feedbackRepository = feedbackRepository;
         this.statusPolicy = statusPolicy;
         this.authDoctorGateway = authDoctorGateway;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.bookingWindowDays = bookingWindowDays;
+        this.feedbackSubmitWindowDays = feedbackSubmitWindowDays;
     }
 
     @Transactional
@@ -100,16 +126,18 @@ public class AppointmentService {
         LocalDateTime dayStart = date == null ? null : date.atStartOfDay();
         LocalDateTime dayEnd = date == null ? null : date.plusDays(1).atStartOfDay();
 
-        return appointmentRepository
-                .searchAppointments(status, effectiveDoctorId, effectivePatientId, dayStart, dayEnd, pageable)
-                .map(this::toResponse);
+        Page<Appointment> page = appointmentRepository
+                .searchAppointments(status, effectiveDoctorId, effectivePatientId, dayStart, dayEnd, pageable);
+        return mapAppointmentPage(page, actor, effectivePatientId);
     }
 
     @Transactional(readOnly = true)
     public AppointmentResponse getAppointment(Long id, AuthenticatedUser actor) {
         Appointment appointment = findAppointmentOrThrow(id);
-        enforceReadAccess(appointment, actor);
-        return toResponse(appointment);
+        Long actorPatientId = enforceReadAccess(appointment, actor);
+        boolean feedbackSubmitted = feedbackRepository != null && feedbackRepository.existsByAppointmentId(id);
+        boolean canGiveFeedback = computeCanGiveFeedback(appointment, actor, actorPatientId, feedbackSubmitted, null);
+        return toResponse(appointment, feedbackSubmitted, canGiveFeedback);
     }
 
     @Transactional
@@ -338,18 +366,20 @@ public class AppointmentService {
                         "Requested time does not match an available doctor slot"));
     }
 
-    private void enforceReadAccess(Appointment appointment, AuthenticatedUser actor) {
+    private Long enforceReadAccess(Appointment appointment, AuthenticatedUser actor) {
         if (actor.role() == Role.PATIENT) {
             AuthPatientResponse patient = authDoctorGateway.getPatientByUserId(actor.userId());
             if (!appointment.getPatientId().equals(patient.id())) {
                 throw new AccessDeniedException("Patients can only view their own appointments");
             }
+            return patient.id();
         } else if (actor.role() == Role.DOCTOR) {
             AuthDoctorResponse doctor = authDoctorGateway.getDoctorByUserId(actor.userId());
             if (!appointment.getDoctorId().equals(doctor.id())) {
                 throw new AccessDeniedException("Doctors can only view their own appointments");
             }
         }
+        return null;
     }
 
     private void enforceStatusTransitionRules(Appointment appointment,
@@ -429,7 +459,78 @@ public class AppointmentService {
         statusHistoryRepository.save(history);
     }
 
+    private Page<AppointmentResponse> mapAppointmentPage(Page<Appointment> page,
+                                                       AuthenticatedUser actor,
+                                                       Long actorPatientId) {
+        List<Appointment> items = page.getContent();
+        if (items.isEmpty() || feedbackRepository == null) {
+            return page.map(this::toResponse);
+        }
+
+        List<Long> allIds = items.stream().map(Appointment::getId).toList();
+        Set<Long> feedbackIds = feedbackRepository.findByAppointmentIdIn(allIds).stream()
+                .map(Feedback::getAppointmentId)
+                .collect(Collectors.toSet());
+
+        List<Long> eligibleCandidateIds = actor.role() == Role.PATIENT
+                ? items.stream()
+                        .filter(a -> a.getStatus() == AppointmentStatus.COMPLETED && !feedbackIds.contains(a.getId()))
+                        .map(Appointment::getId)
+                        .toList()
+                : List.of();
+
+        Map<Long, LocalDateTime> completedAtById = eligibleCandidateIds.isEmpty()
+                ? Map.of()
+                : statusHistoryRepository
+                        .findLatestStatusEntries(eligibleCandidateIds, AppointmentStatus.COMPLETED.name())
+                        .stream()
+                        .collect(Collectors.toMap(
+                                h -> h.getAppointment().getId(),
+                                AppointmentStatusHistory::getChangedAt,
+                                (first, second) -> first
+                        ));
+
+        return page.map(a -> {
+            boolean submitted = feedbackIds.contains(a.getId());
+            boolean canGive = computeCanGiveFeedback(
+                    a, actor, actorPatientId, submitted, completedAtById.get(a.getId()));
+            return toResponse(a, submitted, canGive);
+        });
+    }
+
+    private boolean computeCanGiveFeedback(Appointment appointment,
+                                           AuthenticatedUser actor,
+                                           Long actorPatientId,
+                                           boolean feedbackSubmitted,
+                                           LocalDateTime preloadedCompletedAt) {
+        if (feedbackRepository == null || actor.role() != Role.PATIENT) {
+            return false;
+        }
+        if (feedbackSubmitted || appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            return false;
+        }
+        if (actorPatientId != null && !appointment.getPatientId().equals(actorPatientId)) {
+            return false;
+        }
+
+        LocalDateTime completedAt = preloadedCompletedAt;
+        if (completedAt == null) {
+            completedAt = statusHistoryRepository
+                    .findFirstByAppointmentIdAndNewStatusOrderByChangedAtDescIdDesc(
+                            appointment.getId(), AppointmentStatus.COMPLETED.name())
+                    .map(AppointmentStatusHistory::getChangedAt)
+                    .orElse(appointment.getUpdatedAt() != null ? appointment.getUpdatedAt() : appointment.getSlotEnd());
+        }
+
+        return completedAt != null
+                && !LocalDateTime.now(clock).isAfter(completedAt.plusDays(feedbackSubmitWindowDays));
+    }
+
     private AppointmentResponse toResponse(Appointment a) {
+        return toResponse(a, false, false);
+    }
+
+    private AppointmentResponse toResponse(Appointment a, boolean feedbackSubmitted, boolean canGiveFeedback) {
         return new AppointmentResponse(
                 a.getId(),
                 a.getAppointmentNo(),
@@ -443,7 +544,9 @@ public class AppointmentService {
                 a.getBookedBy(),
                 a.getVersion(),
                 a.getCreatedAt(),
-                a.getUpdatedAt()
+                a.getUpdatedAt(),
+                feedbackSubmitted,
+                canGiveFeedback
         );
     }
 

@@ -44,6 +44,9 @@ medidesk:
   scheduling:
     booking-window-days: ${APPOINTMENT_BOOKING_WINDOW_DAYS:30}
     seed-enabled: ${SEED_DEMO_DATA:true}
+  feedback:
+    submit-window-days: ${FEEDBACK_SUBMIT_WINDOW_DAYS:30}
+    edit-window-days: ${FEEDBACK_EDIT_WINDOW_DAYS:7}
 
 resilience4j:
   circuitbreaker:
