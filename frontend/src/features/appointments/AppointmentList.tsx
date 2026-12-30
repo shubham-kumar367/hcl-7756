@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarX2, RotateCcw } from 'lucide-react';
+import { CalendarX2, RotateCcw, Star } from 'lucide-react';
 import { Button, Card, Col, Container, Form, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../../api/axiosClient';
@@ -10,9 +10,10 @@ import { Loader } from '../../components/Loader';
 import { Pagination } from '../../components/Pagination';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppointments } from '../../hooks/useAppointments';
-import { AppointmentStatus } from '../../types';
+import { Appointment, AppointmentStatus } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { formatSlotTime } from '../../utils/dateUtils';
+import { FeedbackModal } from './FeedbackModal';
 
 const ALL_STATUSES: AppointmentStatus[] = [
   'BOOKED',
@@ -28,6 +29,7 @@ export function AppointmentList() {
   const [status, setStatus] = useState<AppointmentStatus | ''>('');
   const [date, setDate] = useState('');
   const [page, setPage] = useState(0);
+  const [ratingTarget, setRatingTarget] = useState<Appointment | null>(null);
 
   const { data, isLoading, error, refetch } = useAppointments({ status, date, page, size: 10 });
 
@@ -155,12 +157,28 @@ export function AppointmentList() {
                         <StatusBadge status={appt.status} />
                       </td>
                       <td className="text-end">
-                        <Link
-                          to={`/appointments/${appt.id}`}
-                          className="btn btn-sm btn-outline-primary"
-                        >
-                          View
-                        </Link>
+                        <div className="d-inline-flex flex-wrap justify-content-end gap-2">
+                          {appt.canGiveFeedback && (
+                            <Button
+                              size="sm"
+                              variant="outline-warning"
+                              className="d-inline-flex align-items-center gap-1"
+                              onClick={() => setRatingTarget(appt)}
+                            >
+                              <Star size={14} aria-hidden="true" />
+                              <span>Rate your visit</span>
+                            </Button>
+                          )}
+                          {appt.feedbackSubmitted && (
+                            <span className="md-status-badge md-status-completed">Rated</span>
+                          )}
+                          <Link
+                            to={`/appointments/${appt.id}`}
+                            className="btn btn-sm btn-outline-primary"
+                          >
+                            View
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -194,6 +212,15 @@ export function AppointmentList() {
       )}
 
       {data && <Pagination page={data.number} totalPages={data.totalPages} onPageChange={setPage} />}
+
+      {ratingTarget && (
+        <FeedbackModal
+          show={Boolean(ratingTarget)}
+          appointmentId={ratingTarget.id}
+          appointmentNo={ratingTarget.appointmentNo}
+          onClose={() => setRatingTarget(null)}
+        />
+      )}
     </Container>
   );
 }

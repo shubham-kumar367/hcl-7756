@@ -113,6 +113,8 @@ export interface Appointment {
   version: number;
   createdAt: string;
   updatedAt: string;
+  feedbackSubmitted: boolean;
+  canGiveFeedback: boolean;
 }
 
 export interface StatusHistory {
@@ -211,4 +213,50 @@ export interface Receptionist {
   phone: string | null;
   active: boolean;
   createdAt: string;
+}
+
+export type FeedbackStatus = 'VISIBLE' | 'HIDDEN';
+
+export interface Feedback {
+  id: number;
+  appointmentId: number;
+  doctorId: number;
+  rating: number;
+  comment: string | null;
+  status: FeedbackStatus;
+  canEdit: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicFeedback {
+  id: number;
+  rating: number;
+  comment: string | null;
+  authorLabel: string;
+  createdAt: string;
+}
+
+export interface AdminFeedback {
+  id: number;
+  appointmentId: number;
+  doctorId: number;
+  rating: number;
+  comment: string | null;
+  status: FeedbackStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DoctorRating {
+  doctorId: number;
+  averageRating: number | null;
+  ratingCount: number;
+  distribution: Record<string, number>;
+}
+
+export interface AdminFeedbackSummary {
+  averageRating: number | null;
+  totalCount: number;
 }

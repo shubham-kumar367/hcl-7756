@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarX2, Clock, Stethoscope } from 'lucide-react';
-import { Badge, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
+import { ArrowLeft, CalendarX2, Clock, MessageSquare, Stethoscope } from 'lucide-react';
+import { Badge, Button, Card, Col, Container, Form, Modal, Row } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { doctorApi } from '../../api/doctorApi';
+import { feedbackApi } from '../../api/feedbackApi';
 import { schedulingApi } from '../../api/schedulingApi';
 import { extractApiErrorMessage } from '../../api/axiosClient';
+import { DoctorRatingSummaryPanel } from '../../components/DoctorRatingSummaryPanel';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { Loader } from '../../components/Loader';
+import { StarRating } from '../../components/StarRating';
 import { Doctor, Slot } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { addDaysIsoDate, formatSlotTime, todayIsoDate } from '../../utils/dateUtils';
@@ -22,10 +25,17 @@ export function SlotPicker() {
   const maxDate = addDaysIsoDate(30);
   const [selectedDate, setSelectedDate] = useState<string>(minDate);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
+  const [showReviews, setShowReviews] = useState(false);
 
   const doctorQuery = useQuery({
     queryKey: ['doctor', numericDoctorId],
     queryFn: () => doctorApi.getDoctorById(numericDoctorId),
+    enabled: Number.isFinite(numericDoctorId) && numericDoctorId > 0,
+  });
+
+  const ratingQuery = useQuery({
+    queryKey: ['doctor-rating', numericDoctorId],
+    queryFn: () => feedbackApi.getDoctorRating(numericDoctorId),
     enabled: Number.isFinite(numericDoctorId) && numericDoctorId > 0,
   });
 
@@ -92,6 +102,21 @@ export function SlotPicker() {
                   <span className="fw-semibold text-body">
                     Fee: {formatCurrency(doctor.consultationFee)}
                   </span>
+                </div>
+                <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                  <StarRating
+                    value={ratingQuery.data?.averageRating ?? null}
+                    count={ratingQuery.data?.ratingCount ?? 0}
+                  />
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 small d-inline-flex align-items-center gap-1"
+                    onClick={() => setShowReviews(true)}
+                  >
+                    <MessageSquare size={13} aria-hidden="true" />
+                    <span>View ratings &amp; reviews</span>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -189,6 +214,22 @@ export function SlotPicker() {
           )}
         </Card.Body>
       </Card>
+
+      {doctor && (
+        <Modal
+          show={showReviews}
+          onHide={() => setShowReviews(false)}
+          size="lg"
+          centered
+        >
+          <Modal.Header closeButton>
+            <Modal.Title className="h5 fw-bold">{doctor.fullName} — Ratings &amp; Reviews</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-4">
+            <DoctorRatingSummaryPanel doctorId={doctor.id} />
+          </Modal.Body>
+        </Modal>
+      )}
     </Container>
   );
 }

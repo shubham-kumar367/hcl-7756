@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   CalendarClock,
   LayoutDashboard,
+  MessageSquareWarning,
   Receipt,
   ShieldCheck,
   Stethoscope,
@@ -56,6 +57,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 to: '/admin/users',
                 label: 'Manage Users',
                 icon: <ShieldCheck size={18} aria-hidden="true" />,
+              },
+              {
+                to: '/admin/feedback',
+                label: 'Feedback Moderation',
+                icon: <MessageSquareWarning size={18} aria-hidden="true" />,
               },
             ]
           : []),
